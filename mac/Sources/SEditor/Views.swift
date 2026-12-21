@@ -142,6 +142,7 @@ struct EditorScreen: View {
                 statusBar
             }
             if session.watching { WatchingGlow() }
+            if session.locked { LockBanner() }
             if let g = session.gradeResult { GradeCard(g: g) { session.gradeResult = nil } }
             if let lb = session.leaderboard { LeaderboardOverlay(rows: lb, you: session.name) { session.leaderboard = nil } }
         }
@@ -460,5 +461,15 @@ struct LeaderboardOverlay: View {
                 Button("Close", action: close).buttonStyle(.borderedProminent).tint(.indigo1).padding(.bottom, 22)
             }
         }
+    }
+}
+
+struct LockBanner: View {
+    var body: some View {
+        VStack {
+            Label("Locked by your teacher", systemImage: "lock.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                .padding(.horizontal, 14).padding(.vertical, 6).background(Color(red: 1.0, green: 0.42, blue: 0.42).opacity(0.9), in: Capsule()).padding(.top, 10)
+            Spacer()
+        }.allowsHitTesting(false)
     }
 }

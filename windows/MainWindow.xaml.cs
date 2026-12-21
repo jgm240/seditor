@@ -26,6 +26,9 @@ public partial class MainWindow : Window
     string studentId = "", code = "", name = "";
     bool joined, online, hasJoinedOnce, allowOpen = true, watching;
     int minWords;
+    bool locked;
+    Kiosk kiosk = null!;
+    CancellationTokenSource? failsafe;
 
     // ---- questions
     List<Question> questions = new();
@@ -41,6 +44,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        kiosk = new Kiosk(this) { OnAway = away => _ = Send(new JsonObject { ["t"] = "focus", ["away"] = away }) };
         LoadSettings();
         foreach (var f in Enum.GetValues<Fmt>()) FormatBox.Items.Add(new ComboBoxItem { Content = Docs.Label(f), Tag = f });
         FormatBox.SelectedIndex = 0;
@@ -84,6 +88,8 @@ public partial class MainWindow : Window
         InputBindings.Add(new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control));
         Closing += (_, e) =>
         {
+            if (locked) { e.Cancel = true; return; }                  // no closing while the teacher has the test locked
+            kiosk.Disengage();
             if (joined && !IsEmpty() && MessageBox.Show(this, "Your teacher keeps a copy of your work, but you will leave the test.", "Close SEditor?", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) e.Cancel = true;
         };
         UpdateUi();
@@ -164,6 +170,11 @@ public partial class MainWindow : Window
         catch { }
         if (gen != generation) return;
         online = false; UpdateUi();
+        if (locked)   // failsafe: never trap a student if the teacher's computer disappears
+        {
+            failsafe?.Cancel(); var cts = failsafe = new CancellationTokenSource();
+            _ = Task.Delay(TimeSpan.FromMinutes(2), cts.Token).ContinueWith(t => { if (!t.IsCanceled) Dispatcher.Invoke(() => { if (!online && locked) { SetLocked(false, false); ShowToast("Connection to your teacher was lost for 2 minutes – the lock was released"); } }); });
+        }
         if (joined) { await Task.Delay(1500); if (joined && gen == generation) await Connect(); }
     }
 
@@ -188,6 +199,7 @@ public partial class MainWindow : Window
                 studentId = (string?)m["id"] ?? studentId; SaveSettings();
                 minWords = (int?)m["min"] ?? 0; allowOpen = (bool?)m["allowOpen"] ?? true;
                 PartBox.IsChecked = (bool?)m["participate"] ?? false;
+                failsafe?.Cancel(); SetLocked((bool?)m["locked"] ?? false, false);
                 online = true; joined = true;
                 JoinPanel.Visibility = Visibility.Collapsed; EditorPanel.Visibility = Visibility.Visible;
                 WhoText.Text = name;
@@ -202,6 +214,7 @@ public partial class MainWindow : Window
                 UpdateUi(); PushNow(); Editor.Focus();
                 break;
             case "min": minWords = (int?)m["min"] ?? 0; UpdateUi(); ShowToast(minWords > 0 ? $"Minimum is now {minWords} words" : "No minimum word count"); break;
+            case "lock": SetLocked((bool?)m["on"] ?? false, true); break;
             case "grade": ShowGrade(m); break;
             case "leaderboard": ShowLeaderboard(m); break;
             case "watching": SetWatching((bool?)m["on"] ?? false); break;
@@ -215,6 +228,13 @@ public partial class MainWindow : Window
                 joined = false; generation++; try { ws?.Abort(); } catch { }
                 MessageBox.Show(this, "Your teacher removed you from the session.", "SEditor"); Close(); break;
         }
+    }
+
+    void SetLocked(bool on, bool announce)
+    {
+        locked = on; LockBanner.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (on) kiosk.Engage(); else kiosk.Disengage();
+        if (announce) ShowToast(on ? "🔒 Your teacher locked the test" : "🔓 Test unlocked");
     }
 
     void ShowGrade(JsonObject m)

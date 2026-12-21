@@ -32,6 +32,22 @@ Teacher ▸ **Grading**: scale 1–5, 1–6 or A+ to F-, max points, points need
 Automatic points = max points (scaled down under the minimum word count) − spelling deductions; overrule any student in **Results**.
 **Drumroll** sends every student their grade and reveals the leaderboard (only students who ticked *Participate*) from last place to first.
 
+## Lock screens
+Teacher ▸ **🔒 Lock screens** (web dashboard and both native teacher apps; unlock any time).
+
+| Student client | What the lock does |
+|---|---|
+| macOS app | Editor covers the screen; Dock and menu bar hidden, ⌘-Tab / Force Quit / Hide disabled; takes focus back if lost |
+| Windows app | Borderless topmost window over the taskbar; Win key, Alt+Tab, Alt+Esc, Ctrl+Esc, Ctrl+Shift+Esc and Alt+F4 are swallowed |
+| Browser | Cannot block other windows: asks for full screen and reports when the student leaves |
+
+**Allowed while locked: the editor and the SEditor Teacher app.** If the teacher app is running on the same computer (a teacher testing both),
+the student app switches to *allow-list mode*: switching keys work but only the teacher app may take focus; anything else is sent away. The teacher
+apps themselves are never locked. Students see a "Locked by your teacher" banner; the dashboard shows **away** / **left ×N** per student, and the
+count is stored in the `.testresults` file. Failsafe: if a student app loses its server for 2 minutes the lock is released, so nobody is trapped.
+Limits: a lock cannot stop a phone or a second computer, and Ctrl+Alt+Del can't be blocked. Nothing is recorded or captured.
+Tell students beforehand; follow your school's policy.
+
 ## Questions
 Teacher ▸ **Questions**: add / reorder / delete, "Save & send". Students see a list, the current question, **Skip for later** (only while
 the answer is empty; it is flagged "skipped – come back" and offered again after the open ones) and **Next**. Minimum words counts all answers together.

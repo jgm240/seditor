@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const C = window.Convert;
 
-  const state = { questions: [], answers: {}, cur: null, loading: false, allowOpen: true, ws: null, id: localStorage.getItem('seditor.id') || '', code: '', name: '', min: 0, joined: false, hasJoinedOnce: false, retry: null };
+  const state = { locked: false, away: false, questions: [], answers: {}, cur: null, loading: false, allowOpen: true, ws: null, id: localStorage.getItem('seditor.id') || '', code: '', name: '', min: 0, joined: false, hasJoinedOnce: false, retry: null };
 
   // ---------- editor ----------
   let sendTimer = null;
@@ -168,6 +168,31 @@
   });
   window.addEventListener('beforeunload', e => { if (state.joined && !editor.isEmpty()) { e.preventDefault(); e.returnValue = ''; } });
 
+  // ---------- lock screen (browser: full screen + report when the student leaves) ----------
+  // A web page cannot block other windows – that needs the native apps. Here we make leaving visible and report it.
+  const isFull = () => !!document.fullscreenElement;
+  function reportAway(away) {
+    if (!state.locked || state.away === away) return;
+    state.away = away; if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ t: 'focus', away }));
+  }
+  const onTeacherPc = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);   // a teacher testing on the server computer is never locked
+  function updateLock() {
+    if (onTeacherPc) { $('lockOverlay').classList.add('hidden'); return; }
+    const need = state.locked && !isFull();
+    $('lockOverlay').classList.toggle('hidden', !need);
+    reportAway(state.locked && (!isFull() || document.hidden || !document.hasFocus()));
+  }
+  function setLocked(on) {
+    state.locked = on;
+    if (!on) { state.away = false; if (isFull()) document.exitFullscreen().catch(() => {}); }
+    updateLock();
+    if (on) banner('🔒 Your teacher locked the test', 3500); else if (state.ws) { banner('🔓 Test unlocked'); }
+  }
+  $('lockGo').onclick = () => { (document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : Promise.reject()).catch(() => {}).finally(updateLock); };
+  document.addEventListener('fullscreenchange', updateLock);
+  document.addEventListener('visibilitychange', updateLock);
+  window.addEventListener('blur', updateLock); window.addEventListener('focus', updateLock);
+
   // ---------- leaderboard / grade ----------
   $('partBox').checked = false;
   $('partBox').onchange = e => { if (state.ws) state.ws.send(JSON.stringify({ t: 'participate', on: e.target.checked })); banner(e.target.checked ? 'You will appear on the leaderboard' : 'You will not appear on the leaderboard'); };
@@ -231,7 +256,7 @@
           state.hasJoinedOnce = true;
         }
         if (state.hasJoinedOnce && (m.questions || []).length !== state.questions.length) setQuestions(m.questions || [], m.answers);
-        $('partBox').checked = !!m.participate;
+        $('partBox').checked = !!m.participate; setLocked(!!m.locked);
         setWatching(m.watching); setAllowOpen(m.allowOpen !== false);
         if (m.submitted) $('subChip').classList.remove('hidden');
         updateCounter(); sendDoc(); editor.focus();
@@ -240,6 +265,7 @@
       case 'min': state.min = m.min; updateCounter(); banner(m.min ? `Minimum word count is now ${m.min}` : 'No minimum word count'); break;
       case 'questions': setQuestions(m.questions || []); banner(m.questions && m.questions.length ? 'Your teacher updated the questions' : 'Questions removed'); break;
       case 'watching': setWatching(m.on); break;
+      case 'lock': setLocked(!!m.on); break;
       case 'grade': showGrade(m); break;
       case 'leaderboard': showLeaderboard(m); break;
       case 'allowOpen': setAllowOpen(m.on); banner(m.on ? 'Opening files is now allowed' : 'Opening files is now disabled'); break;

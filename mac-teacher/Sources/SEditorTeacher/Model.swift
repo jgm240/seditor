@@ -7,6 +7,7 @@ struct StudentInfo: Identifiable, Equatable {
     var id: String; var name: String; var online: Bool; var words: Int; var min: Int; var custom: Bool
     var snippet: String; var submitted: Bool; var watched: Bool; var participate: Bool
     var skipped: Int; var answered: Int; var total: Int
+    var away = false; var awayCount = 0
 }
 struct GradeRange: Identifiable, Equatable { var label: String; var min: Double; var id: String { label } }
 struct Grading: Equatable {
@@ -50,6 +51,7 @@ final class TeacherSession: ObservableObject {
     @Published var dataDir = ""
     @Published var defaultMin = 0
     @Published var allowOpen = true
+    @Published var locked = false
     @Published var watchAll = false
     @Published var watchId: String?
     @Published var students: [StudentInfo] = []
@@ -89,6 +91,18 @@ final class TeacherSession: ObservableObject {
         return out.isEmpty ? nil : out
     }
 
+    /// First free TCP port at or above `start` (checked by trying to bind it).
+    static func freePort(from start: Int) -> Int? {
+        for p in start..<(start + 50) where p < 65535 {
+            let fd = socket(AF_INET, SOCK_STREAM, 0); if fd < 0 { continue }
+            var yes: Int32 = 1; setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+            var addr = sockaddr_in(); addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); addr.sin_family = sa_family_t(AF_INET); addr.sin_port = in_port_t(p).bigEndian; addr.sin_addr.s_addr = INADDR_ANY
+            let ok = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } } == 0
+            close(fd); if ok { return p }
+        }
+        return nil
+    }
+
     func host() {
         error = ""
         guard let node = Self.findNode() else {
@@ -98,6 +112,7 @@ final class TeacherSession: ObservableObject {
         guard FileManager.default.fileExists(atPath: serverDir + "/server.js") else { error = "The bundled server files are missing."; return }
         let data = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("SEditor Teacher/submissions").path
         try? FileManager.default.createDirectory(atPath: data, withIntermediateDirectories: true)
+        if let free = Self.freePort(from: Int(port) ?? 3000) { port = String(free) }   // e.g. 3000 is often taken by another program
         UserDefaults.standard.set(teacherName, forKey: "t.name"); UserDefaults.standard.set(port, forKey: "t.port")
         let k = (0..<12).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
         var args = ["server.js", "--no-open", "--port", port, "--key", k, "--data", data, "--min", String(hostMinWords)]
@@ -197,7 +212,8 @@ final class TeacherSession: ObservableObject {
     private func parseStudent(_ d: [String: Any]) -> StudentInfo {
         StudentInfo(id: str(d["id"]), name: str(d["name"]), online: bool(d["online"]), words: int(d["words"]), min: int(d["min"]), custom: bool(d["override"]),
                     snippet: str(d["snippet"]), submitted: bool(d["submitted"]), watched: bool(d["watched"]), participate: bool(d["participate"]),
-                    skipped: int(d["skipped"]), answered: int(d["answered"]), total: int(d["total"]))
+                    skipped: int(d["skipped"]), answered: int(d["answered"]), total: int(d["total"]),
+                    away: bool(d["away"]), awayCount: int(d["awayCount"]))
     }
     private func parseGrading(_ d: [String: Any]) -> Grading {
         Grading(kind: str(d["kind"]), highBest: bool(d["highBest"]), max: num(d["max"]), deduction: num(d["deduction"]), lang: str(d["lang"]),
@@ -209,7 +225,7 @@ final class TeacherSession: ObservableObject {
         case "error": error = str(m["msg"]); phase = .start
         case "state":
             phase = .running; online = true; error = ""
-            code = str(m["code"]); defaultMin = int(m["defaultMin"]); allowOpen = bool(m["allowOpen"]); watchAll = bool(m["watchAll"])
+            code = str(m["code"]); defaultMin = int(m["defaultMin"]); allowOpen = bool(m["allowOpen"]); locked = bool(m["locked"]); watchAll = bool(m["watchAll"])
             watchId = m["watchId"] as? String
             if let n = m["teacher"] as? String, !(n == "Teacher" && !teacherName.isEmpty) { teacherName = n == "Teacher" ? "" : n }
             students = (m["students"] as? [[String: Any]] ?? []).map(parseStudent)
@@ -238,6 +254,7 @@ final class TeacherSession: ObservableObject {
         case "drumroll":
             drumMax = num(m["max"])
             drumroll = (m["entries"] as? [[String: Any]] ?? []).map { LBEntry(rank: int($0["rank"]), name: str($0["name"]), points: num($0["points"]), grade: str($0["grade"])) }
+        // NOTE: the teacher app is exempt from the lock by design: it has no kiosk code, and the server sends "lock" only to student clients.
         default: break
         }
     }
@@ -251,6 +268,7 @@ final class TeacherSession: ObservableObject {
     func setMin(_ n: Int, for id: String) { send(["t": "setMin", "id": id, "min": n]) }
     func resetMin(for id: String) { send(["t": "setMin", "id": id, "reset": true]) }
     func setAllowOpen(_ on: Bool) { allowOpen = on; send(["t": "allowOpen", "on": on]) }
+    func setLock(_ on: Bool) { locked = on; send(["t": "lock", "on": on]); showToast(on ? "Student screens locked" : "Student screens unlocked") }
     func setWatchAll(_ on: Bool) { watchAll = on; send(["t": "watchAll", "on": on]) }
     func watch(_ id: String?) { send(["t": "watch", "id": id ?? NSNull()]); if id == nil { viewerHTML = "" } }
     func kick(_ id: String) { send(["t": "kick", "id": id]) }

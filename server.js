@@ -31,6 +31,7 @@ const session = {
   teacherName: opt('teacher', 'Teacher'),
   questions: [], // [{ id, text }]
   grading: G.defaultGrading(),
+  locked: false, // 'Lock screen' – native apps enter kiosk mode, the browser asks for full screen
   released: false, // grades have been sent to the students
   allowOpen: !argv.includes('--block-open'),
   watchId: null,
@@ -88,7 +89,7 @@ const minFor = s => (s.minOverride != null ? s.minOverride : session.defaultMin)
 const isWatched = s => session.watchAll || session.watchId === s.id;
 const publicInfo = s => ({
   id: s.id, name: s.name, online: !!s.ws, words: s.words, min: minFor(s), override: s.minOverride != null,
-  participate: s.participate, snippet: s.text.slice(-240), skipped: qStats(s).skipped, answered: qStats(s).answered, total: session.questions.length, submitted: s.submitted, lastActive: s.lastActive, watched: isWatched(s),
+  participate: s.participate, away: s.away, awayCount: s.awayCount, snippet: s.text.slice(-240), skipped: qStats(s).skipped, answered: qStats(s).answered, total: session.questions.length, submitted: s.submitted, lastActive: s.lastActive, watched: isWatched(s),
 });
 const WORD_RE = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 const countWords = t => (t.match(WORD_RE) || []).length;
@@ -147,7 +148,7 @@ function leaderboardEntries() {
 }
 function resultsOf(s) {
   const base = {
-    session: session.code, savedAt: new Date().toISOString(), submitted: s.submitted, totalWords: s.words, minWords: minFor(s),
+    session: session.code, savedAt: new Date().toISOString(), submitted: s.submitted, leftEditorCount: s.awayCount, totalWords: s.words, minWords: minFor(s),
     grading: (() => { const e = evaluate(s); return { grade: e.grade, points: e.points, maxPoints: e.max, spellingErrors: e.errors, misspelledWords: e.misspelled.map(m => m.word), manualOverride: e.manual }; })(),
   };
   if (!session.questions.length) return Object.assign(base, { document: (s.answers[QKEY] || { text: '' }).text });
@@ -166,7 +167,7 @@ function notifyAllWatching() { for (const s of session.students.values()) notify
 
 function teacherState() {
   return {
-    t: 'state', grading: session.grading, presets: G.PRESETS.map(p => ({ id: p.id, name: p.name, labels: p.labels, percents: p.percents })), langs: Object.entries(G.LANGS).map(([id, v]) => ({ id, label: v[0] })), released: session.released, teacher: session.teacherName, questions: session.questions, code: session.code, defaultMin: session.defaultMin, allowOpen: session.allowOpen, watchAll: session.watchAll,
+    t: 'state', locked: session.locked, grading: session.grading, presets: G.PRESETS.map(p => ({ id: p.id, name: p.name, labels: p.labels, percents: p.percents })), langs: Object.entries(G.LANGS).map(([id, v]) => ({ id, label: v[0] })), released: session.released, teacher: session.teacherName, questions: session.questions, code: session.code, defaultMin: session.defaultMin, allowOpen: session.allowOpen, watchAll: session.watchAll,
     watchId: session.watchId, students: [...session.students.values()].map(publicInfo),
   };
 }
@@ -300,6 +301,11 @@ function onTeacher(ws, raw) {
       toTeacher(teacherState());
       break;
     }
+    case 'lock':
+      session.locked = !!m.on;
+      for (const s of session.students.values()) send(s.ws, { t: 'lock', on: session.locked });
+      toTeacher(teacherState());
+      break;
     case 'setTeacher':
       session.teacherName = String(m.name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 80) || 'Teacher';
       for (const s of session.students.values()) scheduleSave(s);
@@ -344,17 +350,23 @@ function onStudent(ws, raw) {
           send(ws, { t: 'joinError', msg: 'That name is already taken in this session.' }); return;
         }
       }
-      s = { id, name, html: '', text: '', answers: {}, manualPoints: null, manualGrade: null, participate: false, words: 0, minOverride: null, submitted: false, ws: null, lastActive: Date.now() };
+      s = { id, name, html: '', text: '', answers: {}, manualPoints: null, manualGrade: null, participate: false, away: false, awayCount: 0, words: 0, minOverride: null, submitted: false, ws: null, lastActive: Date.now() };
       session.students.set(id, s);
     }
     if (s.ws && s.ws !== ws) { s.ws.student = null; s.ws.close(); }
     s.ws = ws; ws.student = s; s.name = name;
-    send(ws, { t: 'joined', id, min: minFor(s), allowOpen: session.allowOpen, participate: s.participate, questions: session.questions, answers: s.answers, html: s.html, watching: isWatched(s), submitted: s.submitted });
+    send(ws, { t: 'joined', id, min: minFor(s), allowOpen: session.allowOpen, participate: s.participate, locked: session.locked, questions: session.questions, answers: s.answers, html: s.html, watching: isWatched(s), submitted: s.submitted });
     toTeacher({ t: 'student', s: publicInfo(s) });
     sendGrade(s);
     return;
   }
   const s = ws.student; if (!s) return;
+  if (m.t === 'focus') { // the student left / came back to the editor window
+    const away = !!m.away;
+    if (away && !s.away) s.awayCount++;
+    s.away = away; scheduleSave(s); toTeacher({ t: 'student', s: publicInfo(s) });
+    return;
+  }
   if (m.t === 'participate') { s.participate = !!m.on; toTeacher({ t: 'student', s: publicInfo(s) }); return; }
   if (m.t === 'doc') {
     if (typeof m.html !== 'string' || typeof m.text !== 'string') return;

@@ -134,6 +134,7 @@ struct Dashboard: View {
     @ObservedObject var s: TeacherSession
     @State private var sheet: Sheet?
     @State private var confirmDrum = false
+    @State private var confirmLock = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -171,6 +172,10 @@ struct Dashboard: View {
             Button("Start drumroll") { s.startDrumroll() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("This also sends every student their own grade, and shows the leaderboard to students who joined it.") }
+        .confirmationDialog("Lock every student screen?", isPresented: $confirmLock) {
+            Button("Lock screens") { s.setLock(true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Mac and Windows student apps go full screen and block other windows. Students in a browser are asked to stay in full screen and you are told when they leave. You can unlock at any time.") }
         .environment(\.colorScheme, .dark)
     }
 
@@ -211,6 +216,8 @@ struct Dashboard: View {
                 TextField("Teacher", text: $s.teacherName).textFieldStyle(.roundedBorder).frame(width: 130).onSubmit { s.saveTeacherName() }
             }
             HStack(spacing: 10) {
+                Button { if s.locked { s.setLock(false) } else { confirmLock = true } } label: { Label(s.locked ? "Unlock screens" : "Lock screens", systemImage: s.locked ? "lock.fill" : "lock.open") }
+                    .buttonStyle(.bordered).tint(s.locked ? Color.rose1 : nil).help("Native apps: kiosk mode with no other windows. Browser: forces full screen and reports when a student leaves.")
                 Button { sheet = .questions } label: { Label("Questions (\(s.questions.count))", systemImage: "list.bullet.rectangle") }.buttonStyle(.bordered)
                 Button { sheet = .grading } label: { Label("Grading", systemImage: "graduationcap") }.buttonStyle(.bordered)
                 Button { s.requestResults(); sheet = .results } label: { Label("Results", systemImage: "chart.bar.doc.horizontal") }.buttonStyle(.bordered)
@@ -248,6 +255,8 @@ struct StudentCard: View {
                 Text(st.name).font(.system(size: 15, weight: .bold)).lineLimit(1)
                 Spacer()
                 if st.participate { Image(systemName: "trophy.fill").foregroundStyle(Color.amber1).help("On the leaderboard") }
+                if st.away { Label("away", systemImage: "rectangle.dashed.badge.record").font(.system(size: 10.5, weight: .bold)).foregroundStyle(Color.rose1).help("Outside the editor right now") }
+                if st.awayCount > 0 { Text("left ×\(st.awayCount)").font(.system(size: 10.5, weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2).background(Color.amber1.opacity(0.25), in: Capsule()).foregroundStyle(Color.amber1).help("Times the student left the editor window") }
                 if st.submitted { Label("Submitted", systemImage: "checkmark.seal.fill").font(.system(size: 10.5, weight: .bold)).foregroundStyle(Color.mint1) }
                 if st.watched { Label("watching", systemImage: "eye.fill").font(.system(size: 10.5, weight: .bold)).foregroundStyle(Color.amber1) }
             }

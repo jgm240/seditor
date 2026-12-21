@@ -50,6 +50,8 @@ struct RootView: View {
             }
         }
         .animation(.smooth(duration: 0.45), value: session.joined)
+        .onChange(of: session.locked) { _, on in if on { Kiosk.shared.engage() } else { Kiosk.shared.disengage() } }
+        .onChange(of: session.joined) { _, j in if !j { Kiosk.shared.disengage() } }
         .overlay(alignment: .bottom) { ToastView(text: session.toast) }
         .onAppear {
             session.snapshot = { (DocModel.html(editor.attributed), editor.plainText) }
@@ -58,6 +60,7 @@ struct RootView: View {
             }
             session.liveAttributed = { editor.attributed }
             session.loadAttributed = { editor.load($0) }
+            Kiosk.shared.onAway = { [weak session] in session?.reportAway($0) }
             Debug.run(session: session, editor: editor)
             editor.onChange = { [weak session, weak editor] in
                 guard let session, let editor else { return }
@@ -87,6 +90,22 @@ enum Debug {
                 }
             }
             attempt(0)
+        }
+        if let out = env["SEDITOR_KIOSK_TEST"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                var log = "before: opts=\(NSApp.presentationOptions.rawValue) frame=\(NSApp.windows.first?.frame ?? .zero)\n"
+                session.locked = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    let w = NSApp.windows.first
+                    log += "relaxed(teacher app running)=\(NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == Kiosk.teacherBundleID }) "
+                    log += "locked: engaged=\(Kiosk.shared.engaged) opts=\(NSApp.presentationOptions.rawValue) frame=\(w?.frame ?? .zero) screen=\(w?.screen?.frame ?? .zero) level=\(w?.level.rawValue ?? -1) movable=\(w?.isMovable ?? true)\n"
+                    session.locked = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        log += "unlocked: engaged=\(Kiosk.shared.engaged) opts=\(NSApp.presentationOptions.rawValue) frame=\(NSApp.windows.first?.frame ?? .zero)\n"
+                        try? log.write(toFile: out, atomically: true, encoding: .utf8); exit(0)
+                    }
+                }
+            }
         }
         if let path = env["SEDITOR_SNAPSHOT"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["SEDITOR_SNAPSHOT_DELAY"] ?? "") ?? 2.5)) {

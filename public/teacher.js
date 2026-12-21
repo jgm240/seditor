@@ -4,7 +4,7 @@
   const C = window.Convert;
   const key = new URLSearchParams(location.search).get('key') || '';
   const students = new Map();
-  let questions = [], grading = null, presets = [], langs = [], results = [], resultsMax = 100;
+  let locked = false, questions = [], grading = null, presets = [], langs = [], results = [], resultsMax = 100;
   let ws, watchId = null, watchAll = false, openId = null, stickBottom = true;
 
   // Student HTML is untrusted: rebuild it from a whitelist, with no attributes at all.
@@ -40,6 +40,7 @@
       case 'state':
         $('code').textContent = m.code; $('defMin').value = m.defaultMin;
         watchAll = m.watchAll; watchId = m.watchId; $('watchAll').checked = watchAll; $('allowOpen').checked = m.allowOpen;
+        locked = !!m.locked; renderLock();
         grading = m.grading; langs = m.langs || []; presets = m.presets || [];
         questions = m.questions || []; $('qBtn').textContent = `📝 Questions (${questions.length})`;
         if (document.activeElement !== $('tName')) $('tName').value = m.teacher === 'Teacher' ? '' : m.teacher;
@@ -70,6 +71,7 @@
     const met = !s.min || s.words >= s.min;
     return `<div class="head"><span class="on"></span><span class="name">${esc(s.name)}</span>` +
       (s.submitted ? '<span class="chip ok">Submitted</span>' : '') +
+      (s.away ? '<span class="chip bad" title="Student is outside the editor right now">away</span>' : '') + (s.awayCount ? `<span class="chip warn" title="Times the student left the editor window">left ×${s.awayCount}</span>` : '') +
       (s.watched ? '<span class="chip watch" title="Student can see you are watching"><span class="dot"></span>watching</span>' : '') + '</div>' +
       `<div class="bar ${met ? 'met' : ''}"><i style="width:${pct}%"></i></div>` +
       `<div class="count"><span><b>${s.words}</b> ${s.min ? '/ ' + s.min : ''} words${s.override ? ' (custom)' : ''}</span><span>${s.online ? 'online' : 'offline'}</span></div>` +
@@ -163,6 +165,16 @@
     $('qOverlay').classList.add('hidden');
   };
   $('tName').onchange = () => send({ t: 'setTeacher', name: $('tName').value });
+
+  // ---------- lock screens ----------
+  function renderLock() {
+    $('lockBtn').textContent = locked ? '🔒 Screens locked – unlock' : '🔓 Lock screens';
+    $('lockBtn').classList.toggle('primary', locked);
+  }
+  $('lockBtn').onclick = () => {
+    if (!locked && !confirm('Lock every student screen?\n\nNative Mac/Windows apps go full screen and block other windows. Students in a browser are asked to stay in full screen and you are told when they leave.\nUnlock any time.')) return;
+    send({ t: 'lock', on: !locked });
+  };
 
   // ---------- grading setup ----------
   const draftGrades = () => [...document.querySelectorAll('#gRanges input')].map((i, n) => ({ label: grading.grades[n] ? grading.grades[n].label : '', min: Number(i.value) || 0 }));

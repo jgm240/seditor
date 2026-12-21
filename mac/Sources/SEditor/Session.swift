@@ -23,6 +23,7 @@ final class Session: ObservableObject {
     @Published var submitted = false
     @Published var allowOpen = true
     @Published var toast: String?
+    @Published var locked = false
     @Published var participate = false
     @Published var gradeResult: GradeResult?
     @Published var leaderboard: [LBRow]?
@@ -48,6 +49,7 @@ final class Session: ObservableObject {
     private var sendWork: Task<Void, Never>?
     private var toastWork: Task<Void, Never>?
     private var generation = 0
+    private var failsafe: Task<Void, Never>?
 
     var canSubmit: Bool { joined && online && words >= minWords }
 
@@ -96,6 +98,13 @@ final class Session: ObservableObject {
                     self.receive(t, gen)
                 case .failure:
                     self.online = false
+                    if self.locked {   // failsafe: never trap a student if the teacher's computer disappears
+                        self.failsafe?.cancel()
+                        self.failsafe = Task { [weak self] in
+                            try? await Task.sleep(nanoseconds: 120_000_000_000)
+                            if !Task.isCancelled, let self, !self.online, self.locked { self.locked = false; self.showToast("Connection to your teacher was lost for 2 minutes – the lock was released") }
+                        }
+                    }
                     if self.joined {
                         self.retry = Task { [weak self] in
                             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -128,6 +137,8 @@ final class Session: ObservableObject {
             minWords = m["min"] as? Int ?? 0
             allowOpen = (m["allowOpen"] as? Bool) ?? true
             participate = (m["participate"] as? Bool) ?? false
+            locked = (m["locked"] as? Bool) ?? false
+            failsafe?.cancel()
             submitted = m["submitted"] as? Bool ?? false
             setWatching(m["watching"] as? Bool ?? false)
             online = true; connecting = false; joined = true
@@ -149,6 +160,9 @@ final class Session: ObservableObject {
         case "leaderboard":
             leaderboard = (m["entries"] as? [[String: Any]] ?? []).map { LBRow(rank: Int(($0["rank"] as? NSNumber)?.intValue ?? 0), name: $0["name"] as? String ?? "", points: ($0["points"] as? NSNumber)?.doubleValue ?? 0, grade: $0["grade"] as? String ?? "") }
             gradeResult = nil
+        case "lock":
+            locked = m["on"] as? Bool ?? false
+            showToast(locked ? "🔒 Your teacher locked the test" : "🔓 Test unlocked")
         case "watching": setWatching(m["on"] as? Bool ?? false)
         case "allowOpen":
             allowOpen = m["on"] as? Bool ?? true
@@ -261,6 +275,8 @@ final class Session: ObservableObject {
     }
 
     func setParticipate(_ on: Bool) { participate = on; send(["t": "participate", "on": on]); showToast(on ? "You will appear on the leaderboard" : "You will not appear on the leaderboard") }
+
+    func reportAway(_ away: Bool) { send(["t": "focus", "away": away]) }
 
     func submit() { pushNow(); send(["t": "submit"]) }
 
