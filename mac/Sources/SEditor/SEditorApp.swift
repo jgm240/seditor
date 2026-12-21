@@ -26,6 +26,7 @@ struct SEditorApp: App {
         WindowGroup {
             RootView()
                 .frame(minWidth: 860, minHeight: 620)
+                .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
         .commands {

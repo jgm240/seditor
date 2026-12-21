@@ -42,8 +42,8 @@ struct ToastView: View {
     var body: some View {
         if let text {
             Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                .padding(.horizontal, 18).padding(.vertical, 10).background(.black.opacity(0.82), in: Capsule())
-                .shadow(radius: 12).padding(.bottom, 40).transition(.move(edge: .bottom).combined(with: .opacity))
+                .padding(.horizontal, 18).padding(.vertical, 10).glassCapsule(tint: Color(red: 0.09, green: 0.10, blue: 0.16))
+                .shadow(color: .black.opacity(0.3), radius: 12).padding(.bottom, 40).transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }
@@ -57,8 +57,8 @@ struct GlassField: View {
                 .textFieldStyle(.plain).font(mono ? .system(size: 15, design: .monospaced) : .system(size: 15)).foregroundStyle(.white)
                 .autocorrectionDisabled()
                 .padding(.horizontal, 14).padding(.vertical, 11)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.14)))
+                .background(.white.opacity(0.08), in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
         }
     }
 }
@@ -67,11 +67,9 @@ struct GradientButton: View {
     let title: String; var busy = false; let action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack { if busy { ProgressView().controlSize(.small).tint(.white) }; Text(title).font(.system(size: 15, weight: .bold)) }
-                .frame(maxWidth: .infinity).padding(.vertical, 13).foregroundStyle(.white)
-                .background(brandGradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .shadow(color: .indigo1.opacity(0.5), radius: 14, y: 5)
-        }.buttonStyle(.plain).disabled(busy)
+            HStack { if busy { ProgressView().controlSize(.small) }; Text(title).font(.system(size: 15, weight: .bold)) }
+                .frame(maxWidth: .infinity).padding(.vertical, 5)
+        }.glassButtonStyle(prominent: true).tint(.indigo1).controlSize(.large).disabled(busy)
     }
 }
 
@@ -99,7 +97,7 @@ struct StartView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("MIN. WORDS").font(.system(size: 10, weight: .bold)).tracking(1.2).foregroundStyle(.white.opacity(0.5))
                         Stepper(value: $s.hostMinWords, in: 0...5000, step: 25) { Text("\(s.hostMinWords)").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).monospacedDigit() }
-                            .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.08), in: Capsule())
                     }
                 }
             } else {
@@ -117,8 +115,7 @@ struct StartView: View {
                 .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center)
         }
         .padding(30).frame(width: 440)
-        .background(.ultraThinMaterial.opacity(0.85), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.14)))
+        .glassSurface(cornerRadius: 40, tint: Color.indigo1.opacity(0.16))
         .shadow(color: .black.opacity(0.4), radius: 40, y: 20)
         .environment(\.colorScheme, .dark)
     }
@@ -195,9 +192,10 @@ struct Dashboard: View {
             }
             Spacer()
             Circle().fill(s.online ? Color.mint1 : Color.rose1).frame(width: 9, height: 9).help(s.online ? "Connected" : "Reconnecting…")
-            Button { s.leave() } label: { Label("End session", systemImage: "xmark.circle") }.buttonStyle(.bordered)
+            Button { s.leave() } label: { Label("End session", systemImage: "xmark.circle") }.glassButtonStyle()
         }
-        .padding(.horizontal, 22).padding(.top, 30).padding(.bottom, 12).background(.black.opacity(0.35))
+        .padding(.horizontal, 22).padding(.vertical, 14).glassSurface(cornerRadius: 36)
+        .padding(.horizontal, 14).padding(.top, 30)
     }
 
     var controls: some View {
@@ -208,26 +206,27 @@ struct Dashboard: View {
                     Stepper(value: Binding(get: { s.defaultMin }, set: { s.setMin($0) }), in: 0...5000, step: 25) {
                         Text("\(s.defaultMin)").font(.system(size: 13, weight: .bold)).monospacedDigit().frame(minWidth: 36, alignment: .trailing)
                     }.fixedSize()
-                }.padding(.horizontal, 12).padding(.vertical, 5).background(.white.opacity(0.07), in: Capsule())
+                }.padding(.horizontal, 12).padding(.vertical, 5).roundChip()
                 Toggle("Allow opening files", isOn: Binding(get: { s.allowOpen }, set: { s.setAllowOpen($0) })).toggleStyle(.switch).controlSize(.small).fixedSize()
                 Toggle("Watch everyone", isOn: Binding(get: { s.watchAll }, set: { s.setWatchAll($0) })).toggleStyle(.switch).controlSize(.small).fixedSize()
                 Spacer()
                 Text("Your name").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).fixedSize()
-                TextField("Teacher", text: $s.teacherName).textFieldStyle(.roundedBorder).frame(width: 130).onSubmit { s.saveTeacherName() }
+                TextField("Teacher", text: $s.teacherName).textFieldStyle(.plain).roundField(vertical: 5).frame(width: 140).onSubmit { s.saveTeacherName() }
             }
             HStack(spacing: 10) {
                 Button { if s.locked { s.setLock(false) } else { confirmLock = true } } label: { Label(s.locked ? "Unlock screens" : "Lock screens", systemImage: s.locked ? "lock.fill" : "lock.open") }
-                    .buttonStyle(.bordered).tint(s.locked ? Color.rose1 : nil).help("Native apps: kiosk mode with no other windows. Browser: forces full screen and reports when a student leaves.")
-                Button { sheet = .questions } label: { Label("Questions (\(s.questions.count))", systemImage: "list.bullet.rectangle") }.buttonStyle(.bordered)
-                Button { sheet = .grading } label: { Label("Grading", systemImage: "graduationcap") }.buttonStyle(.bordered)
-                Button { s.requestResults(); sheet = .results } label: { Label("Results", systemImage: "chart.bar.doc.horizontal") }.buttonStyle(.bordered)
-                Button { exportAll() } label: { Label("Export all results", systemImage: "square.and.arrow.down") }.buttonStyle(.bordered)
-                if !s.dataDir.isEmpty { Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.dataDir)]) } label: { Label("Show saved files", systemImage: "folder") }.buttonStyle(.bordered) }
+                    .glassButtonStyle().tint(s.locked ? Color.rose1 : nil).help("Native apps: kiosk mode with no other windows. Browser: forces full screen and reports when a student leaves.")
+                Button { sheet = .questions } label: { Label("Questions (\(s.questions.count))", systemImage: "list.bullet.rectangle") }.glassButtonStyle()
+                Button { sheet = .grading } label: { Label("Grading", systemImage: "graduationcap") }.glassButtonStyle()
+                Button { s.requestResults(); sheet = .results } label: { Label("Results", systemImage: "chart.bar.doc.horizontal") }.glassButtonStyle()
+                Button { exportAll() } label: { Label("Export all results", systemImage: "square.and.arrow.down") }.glassButtonStyle()
+                if !s.dataDir.isEmpty { Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.dataDir)]) } label: { Label("Show saved files", systemImage: "folder") }.glassButtonStyle() }
                 Spacer()
-                Button { confirmDrum = true } label: { Text("🥁  Drumroll").fontWeight(.bold).padding(.horizontal, 10) }.buttonStyle(.borderedProminent).tint(.indigo1).controlSize(.large)
+                Button { confirmDrum = true } label: { Text("🥁  Drumroll").fontWeight(.bold).padding(.horizontal, 10) }.glassButtonStyle(prominent: true).tint(.indigo1).controlSize(.large)
             }.lineLimit(1)
         }
-        .padding(.horizontal, 22).padding(.vertical, 10).background(.black.opacity(0.2))
+        .padding(.horizontal, 22).padding(.vertical, 12).glassSurface(cornerRadius: 34)
+        .padding(.horizontal, 14).padding(.top, 10)
     }
 
     func exportAll() {
@@ -269,14 +268,14 @@ struct StudentCard: View {
             }.font(.system(size: 12))
             Text(st.snippet.isEmpty ? "nothing yet" : st.snippet).font(.system(size: 12.5, design: .serif)).foregroundStyle(.white.opacity(st.snippet.isEmpty ? 0.35 : 0.8))
                 .frame(maxWidth: .infinity, minHeight: 74, maxHeight: 74, alignment: .bottomLeading).clipped()
-                .padding(9).background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 9))
+                .padding(9).background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             HStack {
-                Button { s.watch(st.id); open() } label: { Label("Watch live", systemImage: "eye") }.buttonStyle(.bordered).controlSize(.small)
-                Button(role: .destructive) { s.kick(st.id) } label: { Text("Remove") }.buttonStyle(.bordered).controlSize(.small)
+                Button { s.watch(st.id); open() } label: { Label("Watch live", systemImage: "eye") }.glassButtonStyle().controlSize(.small)
+                Button(role: .destructive) { s.kick(st.id) } label: { Text("Remove") }.glassButtonStyle().controlSize(.small)
             }
         }
         .padding(14).foregroundStyle(.white)
-        .background(.white.opacity(st.online ? 0.09 : 0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .glassSurface(cornerRadius: 30, tint: st.watched ? Color.amber1.opacity(0.18) : nil)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(st.watched ? Color.amber1.opacity(0.8) : .white.opacity(0.1), lineWidth: st.watched ? 2 : 1))
         .opacity(st.online ? 1 : 0.65)
     }
@@ -357,7 +356,7 @@ struct ViewerSheet: View {
                 Button("Close") { s.watch(nil); dismiss() }.keyboardShortcut(.cancelAction)
             }.padding(16)
             Divider()
-            ReadOnlyText(html: s.viewerHTML).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 6)).padding(20)
+            ReadOnlyText(html: s.viewerHTML).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(20)
         }
         .frame(minWidth: 820, minHeight: 620).onAppear { s.watch(id) }.onDisappear { s.watch(nil) }
     }

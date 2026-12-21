@@ -7,6 +7,9 @@ mac-teacher/build/
 windows/bin/
 windows/obj/
 windows/publish/
+windows-teacher/publish/
+windows-teacher/obj/
+windows-teacher/bin/
 *.ips
 .DS_Store
 

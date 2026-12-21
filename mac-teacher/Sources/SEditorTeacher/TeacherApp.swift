@@ -37,8 +37,12 @@ struct RootView: View {
         if env["SEDITOR_DRUM"] != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { s.startDrumroll() } }
         if let path = env["SEDITOR_SNAPSHOT"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["SEDITOR_SNAPSHOT_DELAY"] ?? "") ?? 3)) {
+                NSApp.activate(ignoringOtherApps: true); NSApp.windows.first?.orderFrontRegardless(); NSApp.windows.first?.makeKeyAndOrderFront(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                if let lp = env["SEDITOR_LOG"] { try? "phase=\(s.phase) students=\(s.students.count) windows=\(NSApp.windows.map { "\($0.frame) vis=\($0.isVisible) key=\($0.isKeyWindow)" })".write(toFile: lp, atomically: true, encoding: .utf8) }
+                NSApp.activate(ignoringOtherApps: true); NSApp.windows.first?.makeKeyAndOrderFront(nil)
                 let win = NSApp.windows.first(where: { $0.attachedSheet != nil })?.attachedSheet ?? NSApp.windows.first
-                if let w = win, let cg = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
+                if env["SEDITOR_CAPTURE"] != "view", let w = win, let cg = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
                     let rep = NSBitmapImageRep(cgImage: cg)
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 } else if let v = win?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
@@ -46,6 +50,7 @@ struct RootView: View {
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 } else { exit(2) }
                 s.leave(); exit(0)
+                }
             }
         }
     }

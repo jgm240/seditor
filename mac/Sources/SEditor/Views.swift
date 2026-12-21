@@ -60,8 +60,8 @@ struct JoinScreen: View {
                             .font(.system(size: 30, weight: .heavy, design: .monospaced)).tracking(8).multilineTextAlignment(.center)
                             .foregroundStyle(.white).autocorrectionDisabled()
                             .padding(.vertical, 12)
-                            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(focus == .code ? 0.5 : 0.12), lineWidth: 1))
+                            .background(.white.opacity(0.08), in: Capsule())
+                            .overlay(Capsule().strokeBorder(.white.opacity(focus == .code ? 0.5 : 0.12), lineWidth: 1))
                             .onChange(of: session.code) { _, v in session.code = String(v.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(8)) }
                     }
                     field("Your name", icon: "person.fill", text: $session.name, prompt: "First and last name", f: .name)
@@ -78,20 +78,16 @@ struct JoinScreen: View {
                         if session.connecting { ProgressView().controlSize(.small).tint(.white) }
                         Text(session.connecting ? "Connecting…" : "Join test").font(.system(size: 16, weight: .bold))
                     }
-                    .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(brandGradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .foregroundStyle(.white)
-                    .shadow(color: .indigo1.opacity(0.55), radius: 16, y: 6)
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.plain).keyboardShortcut(.defaultAction).disabled(session.connecting)
+                .glassButtonStyle(prominent: true).tint(.indigo1).controlSize(.large).keyboardShortcut(.defaultAction).disabled(session.connecting)
 
                 Label("Autocorrect, spellcheck & grammar suggestions are off.\nYour teacher can see what you type.", systemImage: "lock.shield")
                     .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center)
             }
             .padding(30).frame(width: 400)
-            .background(.ultraThinMaterial.opacity(0.85), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1))
-            .shadow(color: .black.opacity(0.4), radius: 40, y: 20)
+            .glassSurface(cornerRadius: 40, tint: Color.indigo1.opacity(0.16))
+            .shadow(color: .black.opacity(0.35), radius: 40, y: 20)
             .environment(\.colorScheme, .dark)
         }
         .onAppear { focus = session.server.isEmpty ? .server : .code }
@@ -107,8 +103,8 @@ struct JoinScreen: View {
                     .autocorrectionDisabled()
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(focus == f ? 0.5 : 0.12), lineWidth: 1))
+            .background(.white.opacity(0.08), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(focus == f ? 0.5 : 0.12), lineWidth: 1))
         }
     }
 }
@@ -133,7 +129,7 @@ struct EditorScreen: View {
                         if !session.questions.isEmpty { QuestionCard(session: session).padding(.top, 18).padding(.horizontal, 20) }
                         EditorView(controller: editor)
                             .background(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                             .shadow(color: .black.opacity(0.35), radius: 30, y: 12)
                             .frame(maxWidth: 840, maxHeight: .infinity)
                             .padding(.horizontal, 20).padding(.vertical, 18)
@@ -162,21 +158,18 @@ struct EditorScreen: View {
             Spacer()
             if session.watching { WatchingBadge() }
             Toggle(isOn: Binding(get: { session.participate }, set: { session.setParticipate($0) })) { Text("Participate on Leaderboard").font(.system(size: 12, weight: .semibold)) }
-                .toggleStyle(.checkbox).help("Show my grade on the class leaderboard when the teacher reveals it")
+                .toggleStyle(.checkbox).foregroundStyle(.white).help("Show my grade on the class leaderboard when the teacher reveals it")
             WordRing(words: session.words, minimum: session.minWords)
             if session.submitted { Label("Submitted", systemImage: "checkmark.seal.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.mint1) }
             Circle().fill(session.online ? Color.mint1 : .red).frame(width: 9, height: 9)
                 .help(session.online ? "Connected" : "Reconnecting…")
-            Button { confirmSubmit = true } label: {
-                Text("Submit").font(.system(size: 13, weight: .bold)).padding(.horizontal, 18).padding(.vertical, 8)
-                    .background(session.canSubmit ? AnyShapeStyle(brandGradient) : AnyShapeStyle(Color.gray.opacity(0.35)), in: Capsule())
-                    .foregroundStyle(.white)
-            }
-            .buttonStyle(.plain).disabled(!session.canSubmit)
+            Button { confirmSubmit = true } label: { Text("Submit").font(.system(size: 13, weight: .bold)).padding(.horizontal, 10) }
+                .glassButtonStyle(prominent: true).tint(.indigo1).controlSize(.large).disabled(!session.canSubmit)
             .help(session.words < session.minWords ? "You need at least \(session.minWords) words to submit" : "")
         }
-        .padding(.horizontal, 18).padding(.vertical, 10).padding(.top, 8)
-        .background(.regularMaterial)
+        .padding(.horizontal, 18).padding(.vertical, 8).foregroundStyle(.white)
+        .glassSurface(cornerRadius: 32)
+        .padding(.horizontal, 12).padding(.top, 8)
         .environment(\.colorScheme, .dark)
     }
 
@@ -201,25 +194,26 @@ struct EditorScreen: View {
             }
             Spacer()
             if session.allowOpen {
-                Button { openFile() } label: { Label("Open", systemImage: "folder") }.buttonStyle(.bordered).keyboardShortcut("o")
+                Button { openFile() } label: { Label("Open", systemImage: "folder") }.glassButtonStyle().keyboardShortcut("o")
             }
-            TextField("File name", text: $fileName).textFieldStyle(.roundedBorder).frame(width: 140).autocorrectionDisabled()
-            Picker("", selection: $format) { ForEach(DocFormat.allCases) { Text($0.label).tag($0) } }.labelsHidden().frame(width: 160)
-            Button { saveFile() } label: { Label("Save", systemImage: "square.and.arrow.down") }
-                .buttonStyle(.borderedProminent).tint(.indigo1).keyboardShortcut("s")
+            TextField("File name", text: $fileName).textFieldStyle(.plain).roundField(vertical: 5).frame(width: 130).autocorrectionDisabled()
+            CapsuleMenu(selection: $format, title: format.label) { ForEach(DocFormat.allCases) { Text($0.label).tag($0) } }
+            Button { saveFile() } label: { Label("Save", systemImage: "square.and.arrow.down").lineLimit(1).fixedSize() }
+                .glassButtonStyle(prominent: true).tint(.indigo1).keyboardShortcut("s")
         }
         .padding(.horizontal, 18).padding(.vertical, 8)
-        .background(.thinMaterial)
+        .foregroundStyle(.white).glassSurface(cornerRadius: 30)
+        .padding(.horizontal, 12).padding(.top, 8)
         .environment(\.colorScheme, .dark)
     }
 
     func group<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        HStack(spacing: 2) { c() }.padding(3).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        HStack(spacing: 2) { c() }.padding(3).background(.white.opacity(0.07), in: Capsule())
     }
     func tool(_ symbol: String, on: Bool, key: KeyEquivalent?, help: String = "", action: @escaping () -> Void) -> some View {
         let b = Button(action: action) {
             Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).frame(width: 30, height: 26)
-                .background(on ? Color.indigo1.opacity(0.9) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                .background(on ? Color.indigo1.opacity(0.9) : .clear, in: Capsule())
                 .foregroundStyle(.white)
         }.buttonStyle(.plain).help(help)
         return Group { if let key { b.keyboardShortcut(key, modifiers: .command) } else { b } }
@@ -237,7 +231,8 @@ struct EditorScreen: View {
             Text("Markdown works as you type:  # heading · **bold** · *italic* · `code` · - list · 1. list · > quote")
         }
         .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
-        .padding(.horizontal, 18).padding(.vertical, 7).background(.black.opacity(0.25))
+        .padding(.horizontal, 18).padding(.vertical, 8).glassSurface(cornerRadius: 24)
+        .padding(.horizontal, 12).padding(.bottom, 8)
     }
 
     // MARK: files
@@ -328,8 +323,8 @@ struct ToastView: View {
         if let text {
             Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                 .padding(.horizontal, 18).padding(.vertical, 10)
-                .background(.black.opacity(0.82), in: Capsule())
-                .shadow(radius: 12).padding(.bottom, 44)
+                .glassCapsule(tint: Color(red: 0.09, green: 0.10, blue: 0.16))
+                .shadow(color: .black.opacity(0.3), radius: 12).padding(.bottom, 44)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -363,14 +358,15 @@ struct QuestionSidebar: View {
                                 Spacer(minLength: 0)
                             }
                             .padding(9).foregroundStyle(.white)
-                            .background(q.id == session.currentQ ? Color.indigo1.opacity(0.45) : .white.opacity(0.05), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(q.id == session.currentQ ? Color.indigo1 : .clear, lineWidth: 1))
+                            .background(q.id == session.currentQ ? Color.indigo1.opacity(0.45) : .white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(q.id == session.currentQ ? Color.indigo1 : .clear, lineWidth: 1))
                         }.buttonStyle(.plain)
                     }
                 }
             }.scrollIndicators(.hidden)
         }
-        .padding(12).frame(width: 240).background(.black.opacity(0.25))
+        .padding(12).frame(width: 240).glassSurface(cornerRadius: 30)
+        .padding(.leading, 12).padding(.vertical, 12)
         .id(session.qRevision)
     }
 }
@@ -389,14 +385,13 @@ struct QuestionCard: View {
             Spacer()
             VStack(spacing: 8) {
                 Button { session.skipCurrent() } label: { Label("Skip for later", systemImage: "forward.end") }
-                    .buttonStyle(.bordered).disabled(!session.currentIsEmpty)
+                    .glassButtonStyle().disabled(!session.currentIsEmpty)
                     .help(session.currentIsEmpty ? "Come back to this question later" : "Clear your answer first if you want to skip")
-                Button { session.nextQuestion() } label: { Label("Next", systemImage: "arrow.right") }.buttonStyle(.borderedProminent).tint(.indigo1)
+                Button { session.nextQuestion() } label: { Label("Next", systemImage: "arrow.right") }.glassButtonStyle(prominent: true).tint(.indigo1)
             }.controlSize(.regular)
         }
         .padding(16).frame(maxWidth: 840).fixedSize(horizontal: false, vertical: true)
-        .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.12)))
+        .glassSurface(cornerRadius: 28)
         .foregroundStyle(.white)
         .id(session.qRevision)
     }
@@ -428,8 +423,8 @@ struct GradeCard: View {
                 Text("\(fmt(g.points)) / \(fmt(g.max)) points").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                 Text(g.manual ? "Adjusted by your teacher." : (g.errors == 0 ? "No spelling mistakes found." : "\(g.errors) spelling mistake\(g.errors == 1 ? "" : "s"): \(g.words.joined(separator: ", "))"))
                     .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65)).multilineTextAlignment(.center).frame(maxWidth: 320)
-                Button("OK", action: close).buttonStyle(.borderedProminent).tint(.indigo1).padding(.top, 8)
-            }.padding(34).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous)).environment(\.colorScheme, .dark)
+                Button("OK", action: close).glassButtonStyle(prominent: true).tint(.indigo1).padding(.top, 8)
+            }.padding(34).glassSurface(cornerRadius: 40).environment(\.colorScheme, .dark)
         }
     }
     func fmt(_ d: Double) -> String { d == d.rounded() ? String(Int(d)) : String(format: "%.1f", d) }
@@ -453,12 +448,12 @@ struct LeaderboardOverlay: View {
                             }
                             .padding(.horizontal, 18).padding(.vertical, 11)
                             .foregroundStyle(r.rank <= 3 ? Color.black.opacity(0.85) : .white)
-                            .background(r.rank <= 3 ? AnyShapeStyle(podium[r.rank - 1]) : AnyShapeStyle(Color.white.opacity(0.1)), in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(r.name == you ? Color.indigo1 : .clear, lineWidth: 3))
+                            .background(r.rank <= 3 ? AnyShapeStyle(podium[r.rank - 1]) : AnyShapeStyle(Color.white.opacity(0.1)), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(r.name == you ? Color.indigo1 : .clear, lineWidth: 3))
                         }
                     }.frame(maxWidth: 640).padding(.horizontal, 20)
                 }
-                Button("Close", action: close).buttonStyle(.borderedProminent).tint(.indigo1).padding(.bottom, 22)
+                Button("Close", action: close).glassButtonStyle(prominent: true).tint(.indigo1).padding(.bottom, 22)
             }
         }
     }
@@ -468,7 +463,7 @@ struct LockBanner: View {
     var body: some View {
         VStack {
             Label("Locked by your teacher", systemImage: "lock.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                .padding(.horizontal, 14).padding(.vertical, 6).background(Color(red: 1.0, green: 0.42, blue: 0.42).opacity(0.9), in: Capsule()).padding(.top, 10)
+                .padding(.horizontal, 14).padding(.vertical, 6).glassCapsule(tint: Color(red: 1.0, green: 0.42, blue: 0.42)).padding(.top, 10)
             Spacer()
         }.allowsHitTesting(false)
     }

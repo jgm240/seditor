@@ -16,7 +16,7 @@ struct QuestionsSheet: View {
                 Button("Save & send to students") {
                     s.saveQuestions(items.map { QuestionItem(id: $0.id, text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines)) }.filter { !$0.text.isEmpty })
                     dismiss()
-                }.buttonStyle(.borderedProminent).tint(.indigo1)
+                }.glassButtonStyle(prominent: true).tint(.indigo1)
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }.padding(16)
             Divider()
@@ -27,11 +27,11 @@ struct QuestionsSheet: View {
                             Text("\(i + 1).").font(.system(size: 15, weight: .bold)).foregroundStyle(.secondary).frame(width: 28, alignment: .trailing).padding(.top, 8)
                             TextEditor(text: Binding(get: { items[safe: i]?.text ?? "" }, set: { if items.indices.contains(i) { items[i].text = $0 } }))
                                 .font(.system(size: 14)).frame(minHeight: 64).scrollContentBackground(.hidden)
-                                .padding(6).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8)).autocorrectionDisabled()
+                                .padding(6).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).autocorrectionDisabled()
                             VStack(spacing: 6) {
                                 Button { if i > 0 { items.swapAt(i, i - 1) } } label: { Image(systemName: "arrow.up") }.disabled(i == 0)
                                 Button(role: .destructive) { items.remove(at: i) } label: { Image(systemName: "trash") }
-                            }.buttonStyle(.bordered).controlSize(.small)
+                            }.glassButtonStyle().controlSize(.small)
                         }
                     }
                     if items.isEmpty { Text("No questions: students just get one blank page.").foregroundStyle(.secondary).padding(40) }
@@ -53,7 +53,7 @@ struct GradingSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Grading").font(.system(size: 18, weight: .bold)); Spacer()
-                Button("Save") { s.saveGrading(g); dismiss() }.buttonStyle(.borderedProminent).tint(.indigo1)
+                Button("Save") { s.saveGrading(g); dismiss() }.glassButtonStyle(prominent: true).tint(.indigo1)
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }.padding(16)
             Divider()
@@ -62,25 +62,26 @@ struct GradingSheet: View {
                     Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 12) {
                         GridRow {
                             Text("Grade scale")
-                            Picker("", selection: Binding(get: { g.kind }, set: { g.kind = $0; spread() })) {
+                            CapsuleMenu(selection: Binding(get: { g.kind }, set: { g.kind = $0; spread() }),
+                                        title: ["1-5": "1 – 5", "1-6": "1 – 6", "A-F": "A+ to F-"][g.kind] ?? s.presets.first(where: { $0.id == g.kind })?.name ?? g.kind) {
                                 Section("Generic scales") { Text("1 – 5").tag("1-5"); Text("1 – 6").tag("1-6"); Text("A+ to F-").tag("A-F") }
                                 Section("By country (default ranges, editable)") { ForEach(s.presets) { Text($0.name).tag($0.id) } }
-                            }.labelsHidden().frame(width: 320)
+                            }
                         }
                         if g.kind == "1-5" || g.kind == "1-6" {
                             GridRow { Text(""); Toggle("Higher number = better grade", isOn: Binding(get: { g.highBest }, set: { g.highBest = $0; spread() })) }
                         }
                         GridRow {
                             Text("Max points")
-                            TextField("", value: Binding(get: { g.max }, set: { g.max = max(1, $0); spread() }), format: .number).textFieldStyle(.roundedBorder).frame(width: 100)
+                            TextField("", value: Binding(get: { g.max }, set: { g.max = max(1, $0); spread() }), format: .number).textFieldStyle(.plain).roundField(vertical: 5).frame(width: 100)
                         }
                         GridRow {
                             Text("Points lost per misspelled word")
-                            TextField("", value: $g.deduction, format: .number).textFieldStyle(.roundedBorder).frame(width: 100)
+                            TextField("", value: $g.deduction, format: .number).textFieldStyle(.plain).roundField(vertical: 5).frame(width: 100)
                         }
                         GridRow {
                             Text("Spell-check language")
-                            Picker("", selection: $g.lang) { ForEach(s.langs) { Text($0.label).tag($0.id) } }.labelsHidden().frame(width: 200)
+                            CapsuleMenu(selection: $g.lang, title: s.langs.first(where: { $0.id == g.lang })?.label ?? g.lang) { ForEach(s.langs) { Text($0.label).tag($0.id) } }
                         }
                     }
                     Text("Automatic points = max points (scaled down if the student is under the minimum word count) minus the spelling deduction. You can overrule any student in Results.")
@@ -92,7 +93,7 @@ struct GradingSheet: View {
                             GridRow {
                                 Text(r.label).font(.system(size: 16, weight: .heavy))
                                 TextField("", value: Binding(get: { g.grades[safe: i]?.min ?? 0 }, set: { if g.grades.indices.contains(i) { g.grades[i].min = max(0, min(g.max, $0)) } }), format: .number)
-                                    .textFieldStyle(.roundedBorder).frame(width: 90).disabled(i == g.grades.count - 1)
+                                    .textFieldStyle(.plain).roundField(vertical: 5).frame(width: 90).disabled(i == g.grades.count - 1)
                                 Text(i == 0 ? "\(fmt(g.max))" : "< \(fmt(g.grades[i - 1].min))").foregroundStyle(.secondary).monospacedDigit()
                             }
                         }
@@ -119,7 +120,7 @@ struct ResultsSheet: View {
                 Text("Results").font(.system(size: 18, weight: .bold)); Spacer()
                 Button("Refresh") { s.requestResults() }
                 Button("Release grades") { s.release() }.help("Send each student their own grade")
-                Button { confirmDrum = true } label: { Text("🥁 Drumroll").fontWeight(.bold) }.buttonStyle(.borderedProminent).tint(.indigo1)
+                Button { confirmDrum = true } label: { Text("🥁 Drumroll").fontWeight(.bold) }.glassButtonStyle(prominent: true).tint(.indigo1)
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }.padding(16)
             Divider()
@@ -168,13 +169,14 @@ struct ResultRowView: View {
                 }
             }
             Text(fmt(r.autoPoints)).monospacedDigit().foregroundStyle(.secondary)
-            TextField(fmt(r.autoPoints), text: $pointsText).textFieldStyle(.roundedBorder).frame(width: 80)
+            TextField(fmt(r.autoPoints), text: $pointsText).textFieldStyle(.plain).roundField(vertical: 5).frame(width: 80)
                 .onSubmit { commitPoints() }
             HStack(spacing: 8) {
-                Picker("", selection: Binding(get: { r.manualGrade ?? "" }, set: { s.setGrade(r.id, $0.isEmpty ? nil : $0) })) {
+                CapsuleMenu(selection: Binding(get: { r.manualGrade ?? "" }, set: { s.setGrade(r.id, $0.isEmpty ? nil : $0) }),
+                            title: r.manualGrade ?? "\(r.grade) (auto)") {
                     Text(r.manualGrade == nil ? "\(r.grade) (auto)" : "auto").tag("")
                     ForEach(s.grading.grades) { Text($0.label).tag($0.label) }
-                }.labelsHidden().frame(width: 100)
+                }
                 Text(r.grade).font(.system(size: 20, weight: .heavy))
             }
             Image(systemName: r.participate ? "checkmark.circle.fill" : "minus").foregroundStyle(r.participate ? Color.mint1 : .secondary)
@@ -250,7 +252,7 @@ struct DrumrollView: View {
         }
         .padding(.horizontal, 22).padding(.vertical, 14)
         .foregroundStyle(top ? Color.black.opacity(0.85) : .white)
-        .background(top ? AnyShapeStyle(podium[e.rank - 1]) : AnyShapeStyle(Color.white.opacity(0.1)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(top ? AnyShapeStyle(podium[e.rank - 1]) : AnyShapeStyle(Color.white.opacity(0.1)), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .shadow(color: e.rank == 1 ? Color.amber1.opacity(0.8) : .clear, radius: 30)
         .scaleEffect(e.rank == 1 ? 1.05 : 1)
     }
