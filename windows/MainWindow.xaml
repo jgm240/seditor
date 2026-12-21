@@ -1,0 +1,138 @@
+<Window x:Class="SEditor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SEditor" Width="1180" Height="780" MinWidth="880" MinHeight="600"
+        Background="#0F1020" FontFamily="Segoe UI" UseLayoutRounding="True">
+    <Grid>
+        <Grid.Background>
+            <RadialGradientBrush Center="0.15,0.1" RadiusX="0.9" RadiusY="0.9">
+                <GradientStop Color="#2B2670" Offset="0"/><GradientStop Color="#0F1020" Offset="1"/>
+            </RadialGradientBrush>
+        </Grid.Background>
+
+        <!-- ================= JOIN ================= -->
+        <Grid x:Name="JoinPanel">
+            <Border Width="400" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="26" Padding="30" Background="#22FFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1">
+                <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="14" Opacity="0.45"/></Border.Effect>
+                <StackPanel>
+                    <Border Width="64" Height="64" CornerRadius="20" Background="{StaticResource Brand}" HorizontalAlignment="Center">
+                        <TextBlock Text="✎" FontSize="34" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="SEditor" Foreground="White" FontSize="32" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                    <TextBlock Text="Join your teacher's test session" Foreground="#A6FFFFFF" FontSize="14" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                    <TextBlock Text="SERVER" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="ServerBox" Style="{StaticResource Field}" />
+                    <TextBlock Text="JOIN CODE" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="CodeBox" Style="{StaticResource Field}" FontSize="26" FontWeight="ExtraBold" FontFamily="Consolas" HorizontalContentAlignment="Center" MaxLength="8" CharacterCasing="Upper"/>
+                    <TextBlock Text="YOUR NAME" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="NameBox" Style="{StaticResource Field}"/>
+                    <TextBlock x:Name="JoinError" Foreground="#FF8C80" TextWrapping="Wrap" Margin="0,12,0,0" TextAlignment="Center"/>
+                    <Button x:Name="JoinBtn" Content="Join test" Style="{StaticResource Primary}" Margin="0,16,0,0" FontSize="16" IsDefault="True"/>
+                    <TextBlock Foreground="#80FFFFFF" FontSize="11.5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0"
+                               Text="Autocorrect, spellcheck and grammar suggestions are off. Your teacher can see what you type."/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================= EDITOR ================= -->
+        <Grid x:Name="EditorPanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- top bar -->
+            <Border Grid.Row="0" Background="#99000000" Padding="18,10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="✎" Foreground="{StaticResource Violet}" FontSize="18" FontWeight="Bold" Margin="0,0,8,0"/>
+                        <TextBlock Text="SEditor" Foreground="White" FontSize="15" FontWeight="ExtraBold"/>
+                        <TextBlock x:Name="WhoText" Foreground="#99FFFFFF" FontSize="13" Margin="12,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="WatchBadge" Visibility="Collapsed" Background="{StaticResource Amber}" CornerRadius="14" Padding="12,5" Margin="0,0,14,0">
+                            <TextBlock Text="👁  Teacher is watching" FontWeight="Bold" FontSize="12" Foreground="#331A00"/>
+                        </Border>
+                        <TextBlock x:Name="WordText" Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SubmittedText" Text="✔ Submitted" Foreground="{StaticResource Mint}" FontWeight="Bold" Visibility="Collapsed" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="ConnDot" Width="9" Height="9" Fill="{StaticResource Mint}" Margin="0,0,14,0"/>
+                        <Button x:Name="SubmitBtn" Content="Submit" Style="{StaticResource Primary}"/>
+                    </StackPanel>
+                    <ProgressBar x:Name="WordBar" Height="4" Margin="24,0,24,0" Minimum="0" Maximum="1" Foreground="{StaticResource Amber}" Background="#25FFFFFF" BorderThickness="0" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- toolbar -->
+            <Border Grid.Row="1" Background="#55000000" Padding="18,7">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="OpenBtn" Content="📂 Open" Style="{StaticResource Tb}" Background="{StaticResource Glass}" Margin="0,0,8,0"/>
+                        <TextBox x:Name="FileNameBox" Text="Untitled" Width="140" Style="{StaticResource Field}" Padding="8,5" FontSize="13" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="FormatBox" Width="165" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                        <Button x:Name="SaveBtn" Content="💾 Save" Style="{StaticResource Primary}" Padding="14,6"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BoldBtn" Style="{StaticResource Tb}" ToolTip="Bold (Ctrl+B)"><TextBlock Text="B" FontWeight="Bold"/></Button>
+                        <Button x:Name="ItalicBtn" Style="{StaticResource Tb}" ToolTip="Italic (Ctrl+I)"><TextBlock Text="I" FontStyle="Italic"/></Button>
+                        <Button x:Name="UnderBtn" Style="{StaticResource Tb}" ToolTip="Underline (Ctrl+U)"><TextBlock Text="U" TextDecorations="Underline"/></Button>
+                        <Button x:Name="StrikeBtn" Style="{StaticResource Tb}" ToolTip="Strikethrough"><TextBlock Text="S" TextDecorations="Strikethrough"/></Button>
+                        <Border Width="1" Background="#30FFFFFF" Margin="6,4"/>
+                        <Button x:Name="H1Btn" Content="H1" Style="{StaticResource Tb}" FontWeight="Bold"/>
+                        <Button x:Name="H2Btn" Content="H2" Style="{StaticResource Tb}" FontWeight="Bold"/>
+                        <Button x:Name="H3Btn" Content="H3" Style="{StaticResource Tb}" FontWeight="Bold"/>
+                        <Button x:Name="NormalBtn" Content="¶" Style="{StaticResource Tb}" ToolTip="Normal text"/>
+                        <Border Width="1" Background="#30FFFFFF" Margin="6,4"/>
+                        <Button x:Name="BulletBtn" Content="• List" Style="{StaticResource Tb}"/>
+                        <Button x:Name="NumberBtn" Content="1. List" Style="{StaticResource Tb}"/>
+                        <Button x:Name="QuoteBtn" Content="❝" Style="{StaticResource Tb}" ToolTip="Quote"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- body -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <Border x:Name="Sidebar" Grid.Column="0" Width="250" Background="#40000000" Padding="12" Visibility="Collapsed">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="QUESTIONS" Foreground="#80FFFFFF" FontSize="10" FontWeight="Bold" Margin="6,0,0,8"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="QList"/></ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Column="1" Margin="20,16,20,16" MaxWidth="860">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Border x:Name="QCard" Grid.Row="0" Visibility="Collapsed" Background="#1AFFFFFF" BorderBrush="#20FFFFFF" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,0,14">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Margin="14,0,0,0" VerticalAlignment="Top">
+                                <Button x:Name="SkipBtn" Content="⏭ Skip for later" Style="{StaticResource Tb}" Background="{StaticResource GlassHi}" Margin="0,0,0,8"/>
+                                <Button x:Name="NextBtn" Content="Next ➜" Style="{StaticResource Primary}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock x:Name="QNum" Foreground="{StaticResource Violet}" FontSize="10.5" FontWeight="Bold"/>
+                                <TextBlock x:Name="QText" Foreground="White" FontSize="16" FontWeight="Medium" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Row="1" Background="White" CornerRadius="8">
+                        <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="10" Opacity="0.4"/></Border.Effect>
+                        <RichTextBox x:Name="Editor" BorderThickness="0" Background="Transparent" Padding="56,40" FontFamily="Georgia" FontSize="16"
+                                     VerticalScrollBarVisibility="Auto" AcceptsTab="True" AllowDrop="False"
+                                     SpellCheck.IsEnabled="False" CaretBrush="#5C54F7" Foreground="Black"/>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- status bar -->
+            <Border Grid.Row="3" Background="#40000000" Padding="18,6">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Foreground="#80FFFFFF" FontSize="11" Text="Markdown works as you type:  # heading · **bold** · *italic* · `code` · - list · 1. list · > quote"/>
+                    <TextBlock Foreground="#80FFFFFF" FontSize="11" Text="🛡 Autocorrect off   🛡 Spellcheck off   🛡 Grammar off"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <Border x:Name="Toast" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,48" Background="#E6000000" CornerRadius="18" Padding="18,10">
+            <TextBlock x:Name="ToastText" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
+        </Border>
+    </Grid>
+</Window>

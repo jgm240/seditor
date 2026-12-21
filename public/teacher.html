@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEditor – Teacher</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="t-top">
+  <div>
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px">JOIN CODE</div>
+    <div class="bigcode" id="code">······</div>
+  </div>
+  <div class="meta" id="meta">Connecting…</div>
+  <span class="grow" style="flex:1"></span>
+  <div class="t-ctl">
+    <label for="tName">Your name</label>
+    <input class="field" id="tName" style="width:130px" maxlength="80" placeholder="Teacher" spellcheck="false">
+  </div>
+  <button class="btn" id="gBtn">🎓 Grading</button>
+  <button class="btn" id="rBtn">📊 Results</button>
+  <button class="btn primary" id="dBtn">🥁 Drumroll</button>
+  <button class="btn" id="qBtn">📝 Questions (0)</button>
+  <div class="t-ctl">
+    <label for="defMin">Min. words (everyone)</label>
+    <input class="field" type="number" id="defMin" min="0" max="100000" value="0">
+  </div>
+  <label class="switch" title="When off, students cannot open existing files (they can still save)">
+    <input type="checkbox" id="allowOpen" checked> Allow opening files
+  </label>
+  <label class="switch" title="Students see “Teacher is watching” and you get live text for everyone">
+    <input type="checkbox" id="watchAll"> Watch everyone
+  </label>
+</div>
+
+<div class="grid" id="grid"><div class="empty">Waiting for students to join…</div></div>
+
+<div class="overlay hidden" id="gOverlay">
+  <div class="viewer qeditor">
+    <header>
+      <h2>Grading</h2>
+      <span class="grow" style="flex:1"></span>
+      <button class="btn primary" id="gSave">Save</button>
+      <button class="btn" id="gClose">Close</button>
+    </header>
+    <div class="doc-wrap" style="background:var(--panel)">
+      <div class="gform">
+        <label>Grade scale
+          <select class="field" id="gKind"><option value="1-5">1 – 5</option><option value="1-6">1 – 6</option><option value="A-F">A+ to F-</option></select>
+        </label>
+        <label class="switch" id="gHighWrap"><input type="checkbox" id="gHigh"> Higher number = better grade</label>
+        <label>Max points <input class="field" type="number" id="gMax" min="1" max="100000"></label>
+        <label>Points lost per misspelled word <input class="field" type="number" id="gDed" min="0" step="0.1"></label>
+        <label>Spell-check language <select class="field" id="gLang"></select></label>
+      </div>
+      <p class="muted">Automatic points = max points (scaled down if the student is under the minimum word count) minus the spelling deduction. You can overrule any student in <b>Results</b>.</p>
+      <h3 style="margin:18px 0 8px">Points needed for each grade</h3>
+      <table class="gtable" id="gRanges"></table>
+      <button class="btn small" id="gReset" style="margin-top:10px">Spread ranges evenly</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="rOverlay">
+  <div class="viewer">
+    <header>
+      <h2>Results</h2>
+      <span class="grow" style="flex:1"></span>
+      <button class="btn" id="rRefresh">Refresh</button>
+      <button class="btn" id="rRelease" title="Send each student their own grade">Release grades</button>
+      <button class="btn primary" id="rDrum">🥁 Drumroll</button>
+      <button class="btn" id="rClose">Close</button>
+    </header>
+    <div class="doc-wrap" style="background:var(--panel);padding:0">
+      <table class="rtable" id="rTable"></table>
+    </div>
+  </div>
+</div>
+
+<div class="drum hidden" id="drum">
+  <button class="btn" id="drumClose" style="position:absolute;top:18px;right:18px">Close</button>
+  <div class="drum-title" id="drumTitle">🥁</div>
+  <div class="drum-list" id="drumList"></div>
+</div>
+
+<div class="overlay hidden" id="qOverlay">
+  <div class="viewer qeditor">
+    <header>
+      <h2>Test questions</h2>
+      <span class="grow" style="flex:1"></span>
+      <button class="btn" id="qAdd">+ Add question</button>
+      <button class="btn primary" id="qSave">Save &amp; send to students</button>
+      <button class="btn" id="qClose">Close</button>
+    </header>
+    <div class="doc-wrap" id="qRows" style="background:var(--panel)"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="viewer">
+    <header>
+      <h2 id="vName"></h2>
+      <span class="live" id="vLive">LIVE</span>
+      <span class="chip" id="vCount"></span>
+      <span class="grow" style="flex:1"></span>
+      <label style="font-size:13px;font-weight:600">Min. words</label>
+      <input class="field" type="number" id="vMin" min="0" max="100000" style="width:84px;padding:5px 8px">
+      <button class="btn small" id="vReset" title="Use the everyone-value again">Reset</button>
+      <button class="btn" id="vClose">Close</button>
+    </header>
+    <div class="doc-wrap" id="docWrap"><div class="doc" id="doc"></div></div>
+  </div>
+</div>
+
+<script src="/vendor/jszip.min.js"></script>
+<script src="/convert.js"></script>
+<script src="/teacher.js"></script>
+</body>
+</html>

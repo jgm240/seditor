@@ -1,0 +1,31 @@
+{
+  "name": "seditor",
+  "version": "1.0.0",
+  "description": "Classroom test editor: teacher-hosted sessions, live view, word minimums, questions, spell-check grading, leaderboard.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "ws": "^8.23.4",
+    "jszip": "^3.10.2",
+    "nspell": "^2.1.5",
+    "dictionary-en": "^4.0.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "dictionary-de": "^3.0.0",
+    "dictionary-en-gb": "^3.0.0",
+    "dictionary-es": "^4.0.0",
+    "dictionary-fr": "^3.0.0",
+    "dictionary-nl": "^2.0.0",
+    "dictionary-sv": "^4.0.0"
+  }
+}

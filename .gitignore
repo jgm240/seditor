@@ -1,0 +1,16 @@
+# dependencies & build output
+node_modules/
+mac/.build/
+mac/build/
+windows/bin/
+windows/obj/
+windows/publish/
+*.ips
+.DS_Store
+
+# student work and session data – never commit
+submissions/
+*.testresults
+
+# unfinished: native macOS teacher app (not buildable yet)
+mac-teacher/

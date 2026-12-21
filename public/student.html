@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>SEditor – Test Editor</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- Join screen -->
+<div class="join-wrap" id="joinScreen">
+  <form class="card" id="joinForm" autocomplete="off">
+    <h1>SEditor</h1>
+    <p class="sub">Join your teacher's test session.</p>
+    <label for="code">Join code</label>
+    <input class="field code" id="code" maxlength="8" spellcheck="false" autocapitalize="characters" autocorrect="off" autocomplete="off" placeholder="ABC123" required>
+    <label for="name">Your name</label>
+    <input class="field" id="name" maxlength="60" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="First and last name" required>
+    <div class="err" id="joinErr"></div>
+    <button class="btn primary" type="submit">Join</button>
+    <div class="promise">Autocorrect, spellcheck and grammar suggestions are switched off in this editor. Your teacher can see what you type while the test is running.</div>
+  </form>
+</div>
+
+<!-- Editor -->
+<div class="app hidden" id="app">
+  <div class="topbar">
+    <span class="brand">SEditor</span>
+    <span class="who" id="who"></span>
+    <span class="grow"></span>
+    <span class="chip hidden watch" id="watchChip"><span class="dot"></span>Teacher is watching</span>
+    <span class="chip" id="wc">0 words</span>
+    <label class="chip lb" title="Show my grade on the class leaderboard when the teacher reveals it"><input type="checkbox" id="partBox"> Participate on Leaderboard</label>
+    <span class="chip hidden ok" id="subChip">Submitted ✓</span>
+    <span class="conn" id="conn" title="Connected"></span>
+    <button class="btn primary" id="submitBtn">Submit</button>
+  </div>
+  <div class="toolbar" id="toolbar">
+    <button class="tb" data-cmd="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+    <button class="tb" data-cmd="italic" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
+    <button class="tb" data-cmd="underline" title="Underline (Ctrl/Cmd+U)"><u>U</u></button>
+    <button class="tb" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+    <button class="tb" data-cmd="code" title="Inline code">&lt;/&gt;</button>
+    <span class="sep"></span>
+    <button class="tb" data-block="h1" title="Heading 1 (type # )">H1</button>
+    <button class="tb" data-block="h2" title="Heading 2 (type ## )">H2</button>
+    <button class="tb" data-block="h3" title="Heading 3 (type ### )">H3</button>
+    <button class="tb" data-block="p" title="Normal text">¶</button>
+    <span class="sep"></span>
+    <button class="tb" data-cmd="insertUnorderedList" title="Bullet list (type - )">• List</button>
+    <button class="tb" data-cmd="insertOrderedList" title="Numbered list (type 1. )">1. List</button>
+    <button class="tb" data-block="quote" title="Quote (type > )">❝</button>
+    <button class="tb" data-cmd="hr" title="Divider (type --- then Enter)">―</button>
+    <span class="sep"></span>
+    <button class="tb" data-cmd="undo" title="Undo">↶</button>
+    <button class="tb" data-cmd="redo" title="Redo">↷</button>
+    <span class="grow"></span>
+    <div class="filebox">
+      <button class="btn small" id="openBtn">Open…</button>
+      <input class="field" id="fileName" value="Untitled" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="File name">
+      <select class="field" id="format" aria-label="File format"></select>
+      <button class="btn small" id="saveBtn" title="Ctrl/Cmd+S">Save</button>
+      <input type="file" id="fileInput" class="hidden" accept=".txt,.md,.markdown,.rtf,.docx,.odt">
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="qwrap" id="qwrap">
+      <aside class="qside hidden" id="qside">
+        <h3>Questions</h3>
+        <ol id="qlist"></ol>
+      </aside>
+      <div class="qmain">
+        <div class="qcard hidden" id="qcard">
+          <div class="qnum" id="qnum"></div>
+          <div class="qtext" id="qtext"></div>
+          <div class="qbtns">
+            <button class="btn" id="skipBtn" title="Come back to this question later">Skip for later ⏭</button>
+            <button class="btn" id="nextBtn">Next ➜</button>
+          </div>
+        </div>
+        <div class="paper" id="paper"></div>
+      </div>
+    </div>
+    <div class="hint">Markdown works as you type: <code>#</code> heading · <code>**bold**</code> · <code>*italic*</code> · <code>`code`</code> · <code>-</code> list · <code>1.</code> numbered · <code>&gt;</code> quote · autocorrect &amp; spellcheck are off</div>
+  </div>
+</div>
+
+<div class="banner hidden" id="banner"></div>
+
+<div class="overlay hidden" id="gradeOverlay">
+  <div class="card" style="text-align:center">
+    <div class="muted">Your grade</div>
+    <div id="gradeBig" style="font:900 96px/1.1 -apple-system,sans-serif;color:var(--accent)"></div>
+    <div id="gradePts" style="font-size:18px;font-weight:700"></div>
+    <div id="gradeInfo" class="muted" style="margin-top:10px"></div>
+    <button class="btn primary" id="gradeClose" style="margin-top:18px">OK</button>
+  </div>
+</div>
+<div class="drum hidden" id="lbOverlay">
+  <button class="btn" id="lbClose" style="position:absolute;top:18px;right:18px">Close</button>
+  <div class="drum-title">🏆 Leaderboard</div>
+  <div class="drum-list" id="lbList"></div>
+</div>
+
+<script src="/vendor/jszip.min.js"></script>
+<script src="/convert.js"></script>
+<script src="/editor.js"></script>
+<script src="/student.js"></script>
+</body>
+</html>
