@@ -10,6 +10,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { WebSocketServer } = require('ws');
+const JSZip = require('jszip');
 const SED = require('./testresults');
 const G = require('./grading');
 
@@ -54,6 +55,14 @@ const server = http.createServer((req, res) => {
     if (url.searchParams.get('key') !== session.teacherKey) { res.writeHead(403).end('Forbidden'); return; }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ code: session.code, urls: lanIps().map(ip => `http://${ip}:${PORT}`), outDir: OUT_DIR }));
+    return;
+  }
+  if (url.pathname === '/api/export') {
+    if (url.searchParams.get('key') !== session.teacherKey) { res.writeHead(403).end('Forbidden'); return; }
+    exportZip().then(buf => {
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="results-${session.code}.zip"`, 'Content-Length': buf.length });
+      res.end(buf);
+    }).catch(e => { res.writeHead(500).end('Export failed: ' + e.message); });
     return;
   }
   let p = decodeURIComponent(url.pathname);
@@ -174,6 +183,21 @@ function scheduleSave(s) {
       fs.writeFileSync(base + '.testresults', SED.write(session.teacherName, s.name, resultsOf(s)));
     } catch (e) { console.error('save failed:', e.message); }
   }, 1500));
+}
+
+// One zip with every student's .testresults, .txt and .html (built from live state, not from the autosaved files) + summary.csv
+async function exportZip() {
+  const zip = new JSZip();
+  const csv = cell => `"${String(cell).replace(/"/g, '""')}"`;
+  const rows = [['Student', 'Words', 'Min words', 'Spelling errors', 'Auto points', 'Final points', 'Max points', 'Grade', 'Teacher adjusted', 'Submitted', 'On leaderboard'].map(csv).join(',')];
+  for (const s of [...session.students.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    const base = safeName(s.name), e = evaluate(s);
+    zip.file(base + '.testresults', SED.write(session.teacherName, s.name, resultsOf(s)));
+    zip.file(base + '.txt', s.text); zip.file(base + '.html', s.html);
+    rows.push([s.name, e.words, e.min, e.errors, e.autoPoints, e.points, e.max, e.grade, e.manual ? 'yes' : 'no', s.submitted ? 'yes' : 'no', s.participate ? 'yes' : 'no'].map(csv).join(','));
+  }
+  zip.file('summary.csv', '\ufeff' + rows.join('\r\n') + '\r\n');
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
 // ---------- websocket ----------

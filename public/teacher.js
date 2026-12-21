@@ -302,6 +302,10 @@
   $('dBtn').onclick = $('rDrum').onclick = () => { if (confirm('Start the drumroll? This also sends every student their own grade, and shows the leaderboard to students on it.')) send({ t: 'drumroll' }); };
   $('drumClose').onclick = stopDrum;
 
+  $('xBtn').onclick = () => {
+    const a = document.createElement('a'); a.href = '/api/export?key=' + encodeURIComponent(key); a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+  };
+
   // ---------- global controls ----------
   $('defMin').onchange = () => send({ t: 'setMin', id: null, min: $('defMin').value });
   $('allowOpen').onchange = e => send({ t: 'allowOpen', on: e.target.checked });
