@@ -40,6 +40,7 @@ Written automatically next to the other submissions (`submissions/<date>-<code>/
 Web & native: TXT, MD, RTF, DOCX, ODT open/save. Autosaved copies (`.html`, `.txt`, `.testresults`) are kept on the teacher's machine.
 
 ## Licence, notices, name
-SEditor is MIT licensed (`LICENSE`). Dependencies and their licences, including the optional GPL/LGPL-covered dictionaries, are
-listed in `THIRD_PARTY_NOTICES.md`. "SEditor" is a working name: other unrelated projects use similar names, so check it
-before publishing builds under it. Not affiliated with Microsoft, Apple or any word-processor vendor.
+SEditor is free software under the **GNU General Public License v3.0 or later** (`LICENSE`). You may use, study, change and share it,
+and any version you distribute must stay under the same terms with its source available. Dependencies and their licences
+(all GPL-compatible) are listed in `THIRD_PARTY_NOTICES.md`. "SEditor" is a working name: other unrelated projects use similar names, so
+check it before publishing builds under it. Not affiliated with Microsoft, Apple or any word-processor vendor.
