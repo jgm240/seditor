@@ -4,6 +4,8 @@ import AppKit
 
 struct Question: Identifiable, Equatable { let id: String; let text: String }
 enum QState { case open, skipped, done }
+struct GradeResult: Equatable { var grade: String; var points: Double; var max: Double; var errors: Int; var words: [String]; var manual: Bool }
+struct LBRow: Identifiable, Equatable { var rank: Int; var name: String; var points: Double; var grade: String; var id: String { "\(rank)-\(name)" } }
 
 /// Talks to the teacher's SEditor server and holds everything the UI shows.
 @MainActor
@@ -21,6 +23,9 @@ final class Session: ObservableObject {
     @Published var submitted = false
     @Published var allowOpen = true
     @Published var toast: String?
+    @Published var participate = false
+    @Published var gradeResult: GradeResult?
+    @Published var leaderboard: [LBRow]?
     @Published var questions: [Question] = []
     @Published var currentQ: String?
     @Published private(set) var qRevision = 0          // bumps when per-question states change
@@ -122,6 +127,7 @@ final class Session: ObservableObject {
             UserDefaults.standard.set(id, forKey: "id")
             minWords = m["min"] as? Int ?? 0
             allowOpen = (m["allowOpen"] as? Bool) ?? true
+            participate = (m["participate"] as? Bool) ?? false
             submitted = m["submitted"] as? Bool ?? false
             setWatching(m["watching"] as? Bool ?? false)
             online = true; connecting = false; joined = true
@@ -136,6 +142,13 @@ final class Session: ObservableObject {
         case "questions":
             applyQuestions(m["questions"] as? [[String: Any]] ?? [], answers: nil)
             showToast(questions.isEmpty ? "Questions removed" : "Your teacher updated the questions")
+        case "grade":
+            let n = { (v: Any?) -> Double in (v as? NSNumber)?.doubleValue ?? 0 }
+            gradeResult = GradeResult(grade: m["grade"] as? String ?? "", points: n(m["points"]), max: n(m["max"]), errors: Int(n(m["errors"])),
+                                      words: (m["misspelled"] as? [[String: Any]] ?? []).compactMap { $0["word"] as? String }, manual: m["manual"] as? Bool ?? false)
+        case "leaderboard":
+            leaderboard = (m["entries"] as? [[String: Any]] ?? []).map { LBRow(rank: Int(($0["rank"] as? NSNumber)?.intValue ?? 0), name: $0["name"] as? String ?? "", points: ($0["points"] as? NSNumber)?.doubleValue ?? 0, grade: $0["grade"] as? String ?? "") }
+            gradeResult = nil
         case "watching": setWatching(m["on"] as? Bool ?? false)
         case "allowOpen":
             allowOpen = m["on"] as? Bool ?? true
@@ -246,6 +259,8 @@ final class Session: ObservableObject {
         if !questions.isEmpty, let q = currentQ { m["q"] = q }
         send(m)
     }
+
+    func setParticipate(_ on: Bool) { participate = on; send(["t": "participate", "on": on]); showToast(on ? "You will appear on the leaderboard" : "You will not appear on the leaderboard") }
 
     func submit() { pushNow(); send(["t": "submit"]) }
 

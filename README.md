@@ -3,21 +3,34 @@
 Teacher hosts, students join with a code. Students never get autocorrect, spellcheck or grammar help.
 
 ## Teacher
-    npm install                       # once
-    node server.js --teacher "Ms Lee" # also: --min 250  --port 3000  --code ABC123  --block-open
+Pick whichever you like — they all drive the same server.
 
-The terminal prints the **join code**, the student URL and a private teacher link.
+- **Native macOS app** – `SEditor Teacher.app` (see *Releases*; build with `mac-teacher/build_app.sh`). "Host a session" starts the bundled server
+  for you (needs [Node.js](https://nodejs.org) installed); "Connect to a server" joins one that is already running. Live student cards,
+  live viewer, questions, grading, results with overrides, 🥁 drumroll, export.
+- **Browser dashboard** – works everywhere (macOS, Windows, Linux):
+
+      npm install                       # once
+      node server.js --teacher "Ms Lee" # also: --min 250  --port 3000  --code ABC123  --block-open
+
+  The terminal prints the **join code**, the student URL and a private teacher link.
+
 Dashboard: minimum words (everyone / per student), **Watch everyone** or open a student live, **Allow opening files** switch,
-**Questions** editor (see below), your name (written into `.testresults` files).
+**Questions**, **Grading**, **Results**, **Drumroll**, **Export all results** (zip), your name (written into `.testresults` files).
 
 ## Students – three clients, same server
 | Client | Where |
 |---|---|
 | Browser | open the student URL, enter code + name |
-| macOS (SwiftUI) | `mac/build/SEditor.app` – rebuild with `mac/build_app.sh` |
-| Windows (WPF) | `windows/publish/SEditor.exe` (self-contained) – rebuild with `dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish` |
+| macOS (SwiftUI) | `SEditor.app` from *Releases* – rebuild with `mac/build_app.sh` |
+| Windows (WPF) | `SEditor.exe` from *Releases* – rebuild with `dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish` (in `windows/`) |
 
-Native apps ask for **server address** (`192.168.x.x:3000`), join code and name.
+Native apps ask for **server address** (`192.168.x.x:3000`), join code and name. Students can tick **Participate on Leaderboard**.
+
+## Grading & leaderboard
+Teacher ▸ **Grading**: scale 1–5, 1–6 or A+ to F-, max points, points needed per grade, points lost per misspelled word, spell-check language.
+Automatic points = max points (scaled down under the minimum word count) − spelling deductions; overrule any student in **Results**.
+**Drumroll** sends every student their grade and reveals the leaderboard (only students who ticked *Participate*) from last place to first.
 
 ## Questions
 Teacher ▸ **Questions**: add / reorder / delete, "Save & send". Students see a list, the current question, **Skip for later** (only while

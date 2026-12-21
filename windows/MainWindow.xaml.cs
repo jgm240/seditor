@@ -73,6 +73,9 @@ public partial class MainWindow : Window
         BulletBtn.Click += (_, _) => { EditingCommands.ToggleBullets.Execute(null, Editor); Editor.Focus(); };
         NumberBtn.Click += (_, _) => { EditingCommands.ToggleNumbering.Execute(null, Editor); Editor.Focus(); };
         QuoteBtn.Click += (_, _) => { if (Editor.CaretPosition.Paragraph is { } p) Rules.MakeQuote(p, !(p.Tag is "quote")); Editor.Focus(); };
+        PartBox.Click += (_, _) => { _ = Send(new JsonObject { ["t"] = "participate", ["on"] = PartBox.IsChecked == true }); ShowToast(PartBox.IsChecked == true ? "You will appear on the leaderboard" : "You will not appear on the leaderboard"); };
+        GradeClose.Click += (_, _) => GradeOverlay.Visibility = Visibility.Collapsed;
+        LbClose.Click += (_, _) => LbOverlay.Visibility = Visibility.Collapsed;
         OpenBtn.Click += (_, _) => OpenFile();
         SaveBtn.Click += (_, _) => SaveFile();
         SkipBtn.Click += (_, _) => SkipCurrent();
@@ -184,6 +187,7 @@ public partial class MainWindow : Window
             case "joined":
                 studentId = (string?)m["id"] ?? studentId; SaveSettings();
                 minWords = (int?)m["min"] ?? 0; allowOpen = (bool?)m["allowOpen"] ?? true;
+                PartBox.IsChecked = (bool?)m["participate"] ?? false;
                 online = true; joined = true;
                 JoinPanel.Visibility = Visibility.Collapsed; EditorPanel.Visibility = Visibility.Visible;
                 WhoText.Text = name;
@@ -198,6 +202,8 @@ public partial class MainWindow : Window
                 UpdateUi(); PushNow(); Editor.Focus();
                 break;
             case "min": minWords = (int?)m["min"] ?? 0; UpdateUi(); ShowToast(minWords > 0 ? $"Minimum is now {minWords} words" : "No minimum word count"); break;
+            case "grade": ShowGrade(m); break;
+            case "leaderboard": ShowLeaderboard(m); break;
             case "watching": SetWatching((bool?)m["on"] ?? false); break;
             case "allowOpen": allowOpen = (bool?)m["on"] ?? true; UpdateUi(); ShowToast(allowOpen ? "Opening files is now allowed" : "Opening files is now disabled"); break;
             case "questions":
@@ -209,6 +215,39 @@ public partial class MainWindow : Window
                 joined = false; generation++; try { ws?.Abort(); } catch { }
                 MessageBox.Show(this, "Your teacher removed you from the session.", "SEditor"); Close(); break;
         }
+    }
+
+    void ShowGrade(JsonObject m)
+    {
+        double pts = (double?)m["points"] ?? 0, max = (double?)m["max"] ?? 0; int errors = (int?)m["errors"] ?? 0;
+        GradeBig.Text = (string?)m["grade"] ?? ""; GradePts.Text = $"{pts:0.#} / {max:0.#} points";
+        var words = (m["misspelled"] as JsonArray)?.Select(n => (string?)n?["word"] ?? "") ?? Enumerable.Empty<string>();
+        GradeInfo.Text = (bool?)m["manual"] == true ? "Adjusted by your teacher." : errors == 0 ? "No spelling mistakes found." : $"{errors} spelling mistake{(errors == 1 ? "" : "s")}: {string.Join(", ", words)}";
+        GradeOverlay.Visibility = Visibility.Visible;
+    }
+
+    void ShowLeaderboard(JsonObject m)
+    {
+        GradeOverlay.Visibility = Visibility.Collapsed; LbList.Children.Clear();
+        var you = (string?)m["you"] ?? "";
+        var podium = new[] { Color.FromRgb(0xF7, 0xC9, 0x48), Color.FromRgb(0xCF, 0xD6, 0xE0), Color.FromRgb(0xD9, 0x95, 0x5A) };
+        foreach (var e in (m["entries"] as JsonArray) ?? new JsonArray())
+        {
+            int rank = (int?)e?["rank"] ?? 0; var name = (string?)e?["name"] ?? ""; var grade = (string?)e?["grade"] ?? "";
+            bool top = rank is >= 1 and <= 3; var fg = top ? new SolidColorBrush(Color.FromRgb(0x22, 0x22, 0x22)) : Brushes.White;
+            var row = new DockPanel { LastChildFill = false };
+            var rk = new TextBlock { Text = "#" + rank, FontFamily = new FontFamily("Consolas"), FontSize = 22, FontWeight = FontWeights.Black, Width = 60, Foreground = fg };
+            var nm = new TextBlock { Text = name, FontSize = 19, FontWeight = FontWeights.Bold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center };
+            var gr = new TextBlock { Text = grade, FontSize = 26, FontWeight = FontWeights.Black, Foreground = fg };
+            DockPanel.SetDock(gr, Dock.Right); row.Children.Add(rk); row.Children.Add(gr); row.Children.Add(nm);
+            LbList.Children.Add(new Border
+            {
+                Child = row, Padding = new Thickness(18, 10, 18, 10), Margin = new Thickness(0, 0, 0, 8), CornerRadius = new CornerRadius(14),
+                Background = top ? new SolidColorBrush(podium[rank - 1]) : new SolidColorBrush(Color.FromArgb(0x1A, 255, 255, 255)),
+                BorderBrush = name == you ? (Brush)FindResource("Indigo") : Brushes.Transparent, BorderThickness = new Thickness(3),
+            });
+        }
+        LbOverlay.Visibility = Visibility.Visible;
     }
 
     void RestoreHtml(string html)

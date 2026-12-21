@@ -142,6 +142,8 @@ struct EditorScreen: View {
                 statusBar
             }
             if session.watching { WatchingGlow() }
+            if let g = session.gradeResult { GradeCard(g: g) { session.gradeResult = nil } }
+            if let lb = session.leaderboard { LeaderboardOverlay(rows: lb, you: session.name) { session.leaderboard = nil } }
         }
         .confirmationDialog("Submit your work?", isPresented: $confirmSubmit) {
             Button("Submit") { session.submit() }
@@ -158,6 +160,8 @@ struct EditorScreen: View {
             Text(session.name).font(.system(size: 13)).foregroundStyle(.secondary)
             Spacer()
             if session.watching { WatchingBadge() }
+            Toggle(isOn: Binding(get: { session.participate }, set: { session.setParticipate($0) })) { Text("Participate on Leaderboard").font(.system(size: 12, weight: .semibold)) }
+                .toggleStyle(.checkbox).help("Show my grade on the class leaderboard when the teacher reveals it")
             WordRing(words: session.words, minimum: session.minWords)
             if session.submitted { Label("Submitted", systemImage: "checkmark.seal.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.mint1) }
             Circle().fill(session.online ? Color.mint1 : .red).frame(width: 9, height: 9)
@@ -408,5 +412,53 @@ struct PencilMark: Shape {
         let c = CGPoint(x: r.midX, y: r.midY)
         let t = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: -.pi / 4).scaledBy(x: 0.82, y: 0.82).translatedBy(x: -c.x, y: -c.y)
         return p.applying(t)
+    }
+}
+
+// MARK: - grade & leaderboard
+struct GradeCard: View {
+    let g: GradeResult; let close: () -> Void
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture(perform: close)
+            VStack(spacing: 10) {
+                Text("YOUR GRADE").font(.system(size: 11, weight: .bold)).tracking(1.5).foregroundStyle(.white.opacity(0.6))
+                Text(g.grade).font(.system(size: 96, weight: .black, design: .rounded)).foregroundStyle(brandGradient)
+                Text("\(fmt(g.points)) / \(fmt(g.max)) points").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                Text(g.manual ? "Adjusted by your teacher." : (g.errors == 0 ? "No spelling mistakes found." : "\(g.errors) spelling mistake\(g.errors == 1 ? "" : "s"): \(g.words.joined(separator: ", "))"))
+                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65)).multilineTextAlignment(.center).frame(maxWidth: 320)
+                Button("OK", action: close).buttonStyle(.borderedProminent).tint(.indigo1).padding(.top, 8)
+            }.padding(34).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous)).environment(\.colorScheme, .dark)
+        }
+    }
+    func fmt(_ d: Double) -> String { d == d.rounded() ? String(Int(d)) : String(format: "%.1f", d) }
+}
+
+struct LeaderboardOverlay: View {
+    let rows: [LBRow]; let you: String; let close: () -> Void
+    var body: some View {
+        ZStack {
+            RadialGradient(colors: [Color(red: 0.23, green: 0.16, blue: 0.56), Color(red: 0.06, green: 0.06, blue: 0.13)], center: .top, startRadius: 20, endRadius: 900).ignoresSafeArea()
+            VStack(spacing: 18) {
+                Text("🏆 Leaderboard").font(.system(size: 40, weight: .black, design: .rounded)).foregroundStyle(.white).padding(.top, 30)
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(rows) { r in
+                            let podium: [Color] = [Color(red: 0.97, green: 0.79, blue: 0.28), Color(red: 0.81, green: 0.84, blue: 0.88), Color(red: 0.85, green: 0.58, blue: 0.35)]
+                            HStack(spacing: 14) {
+                                Text("#\(r.rank)").font(.system(size: 22, weight: .black, design: .monospaced)).frame(width: 56, alignment: .leading)
+                                Text(r.name).font(.system(size: 19, weight: .bold)); Spacer()
+                                Text(r.grade).font(.system(size: 26, weight: .black, design: .rounded))
+                            }
+                            .padding(.horizontal, 18).padding(.vertical, 11)
+                            .foregroundStyle(r.rank <= 3 ? Color.black.opacity(0.85) : .white)
+                            .background(r.rank <= 3 ? AnyShapeStyle(podium[r.rank - 1]) : AnyShapeStyle(Color.white.opacity(0.1)), in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(r.name == you ? Color.indigo1 : .clear, lineWidth: 3))
+                        }
+                    }.frame(maxWidth: 640).padding(.horizontal, 20)
+                }
+                Button("Close", action: close).buttonStyle(.borderedProminent).tint(.indigo1).padding(.bottom, 22)
+            }
+        }
     }
 }

@@ -52,6 +52,7 @@
                         <Border x:Name="WatchBadge" Visibility="Collapsed" Background="{StaticResource Amber}" CornerRadius="14" Padding="12,5" Margin="0,0,14,0">
                             <TextBlock Text="👁  Teacher is watching" FontWeight="Bold" FontSize="12" Foreground="#331A00"/>
                         </Border>
+                        <CheckBox x:Name="PartBox" Content="Participate on Leaderboard" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="Show my grade on the class leaderboard when the teacher reveals it"/>
                         <TextBlock x:Name="WordText" Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,0,14,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="SubmittedText" Text="✔ Submitted" Foreground="{StaticResource Mint}" FontWeight="Bold" Visibility="Collapsed" Margin="0,0,14,0" VerticalAlignment="Center"/>
                         <Ellipse x:Name="ConnDot" Width="9" Height="9" Fill="{StaticResource Mint}" Margin="0,0,14,0"/>
@@ -131,6 +132,29 @@
             </Border>
         </Grid>
 
+        <!-- grade card -->
+        <Border x:Name="GradeOverlay" Visibility="Collapsed" Background="#B0000000">
+            <Border Width="380" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="26" Padding="34" Background="#F0161830" BorderBrush="#30FFFFFF" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="YOUR GRADE" Foreground="#99FFFFFF" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GradeBig" FontSize="96" FontWeight="Black" Foreground="{StaticResource Violet}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GradePts" Foreground="White" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GradeInfo" Foreground="#A6FFFFFF" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"/>
+                    <Button x:Name="GradeClose" Content="OK" Style="{StaticResource Primary}" Margin="0,18,0,0" HorizontalAlignment="Center" MinWidth="90"/>
+                </StackPanel>
+            </Border>
+        </Border>
+        <!-- leaderboard -->
+        <Border x:Name="LbOverlay" Visibility="Collapsed">
+            <Border.Background>
+                <RadialGradientBrush Center="0.5,0" RadiusX="1" RadiusY="1"><GradientStop Color="#3B2A8F" Offset="0"/><GradientStop Color="#0F1020" Offset="1"/></RadialGradientBrush>
+            </Border.Background>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="🏆 Leaderboard" Foreground="White" FontSize="40" FontWeight="Black" HorizontalAlignment="Center" Margin="0,30,0,16"/>
+                <Button x:Name="LbClose" DockPanel.Dock="Bottom" Content="Close" Style="{StaticResource Primary}" HorizontalAlignment="Center" Margin="0,14,0,22"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="LbList" MaxWidth="640" Margin="20,0"/></ScrollViewer>
+            </DockPanel>
+        </Border>
         <Border x:Name="Toast" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,48" Background="#E6000000" CornerRadius="18" Padding="18,10">
             <TextBlock x:Name="ToastText" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
         </Border>

@@ -2,6 +2,8 @@
 node_modules/
 mac/.build/
 mac/build/
+mac-teacher/.build/
+mac-teacher/build/
 windows/bin/
 windows/obj/
 windows/publish/
@@ -12,5 +14,3 @@ windows/publish/
 submissions/
 *.testresults
 
-# unfinished: native macOS teacher app (not buildable yet)
-mac-teacher/
