@@ -48,7 +48,7 @@
     <div class="doc-wrap" style="background:var(--panel)">
       <div class="gform">
         <label>Grade scale
-          <select class="field" id="gKind"><option value="1-5">1 – 5</option><option value="1-6">1 – 6</option><option value="A-F">A+ to F-</option></select>
+          <select class="field" id="gKind"></select>
         </label>
         <label class="switch" id="gHighWrap"><input type="checkbox" id="gHigh"> Higher number = better grade</label>
         <label>Max points <input class="field" type="number" id="gMax" min="1" max="100000"></label>
@@ -58,7 +58,7 @@
       <p class="muted">Automatic points = max points (scaled down if the student is under the minimum word count) minus the spelling deduction. You can overrule any student in <b>Results</b>.</p>
       <h3 style="margin:18px 0 8px">Points needed for each grade</h3>
       <table class="gtable" id="gRanges"></table>
-      <button class="btn small" id="gReset" style="margin-top:10px">Spread ranges evenly</button>
+      <button class="btn small" id="gReset" style="margin-top:10px">Reset ranges to defaults</button>
     </div>
   </div>
 </div>

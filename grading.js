@@ -43,20 +43,42 @@ function spellCheck(text, lang) {
 
 // ---------- scales ----------
 const AF = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F+', 'F', 'F-'];
-const KINDS = { '1-5': 5, '1-6': 6, 'A-F': AF.length };
+const KINDS = { '1-5': 5, '1-6': 6, 'A-F': AF.length };   // generic scales (direction is a setting)
+
+// Regional presets. Labels run best -> worst; percents are the *default* minimum share of the max points for each grade.
+// They are common conventions, not official rules: schools differ, so every range stays editable.
+const lin = (labels, f) => labels.map(f);
+const PRESETS = [
+  { id: 'at', name: 'Austria (1 Sehr gut … 5 Nicht genügend)', labels: ['1', '2', '3', '4', '5'], percents: [87.5, 75, 62.5, 50, 0] },
+  { id: 'de', name: 'Germany (1 sehr gut … 6 ungenügend)', labels: ['1', '2', '3', '4', '5', '6'], percents: [92, 81, 67, 50, 30, 0] },
+  { id: 'ch', name: 'Switzerland (6 best … 1, half grades)', labels: ['6', '5.5', '5', '4.5', '4', '3.5', '3', '2.5', '2', '1.5', '1'],
+    percents: lin([6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1], L => L === 1 ? 0 : Math.round((L - 1.25) / 5 * 1000) / 10) },
+  { id: 'us', name: 'USA (A+ … F)', labels: ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'], percents: [97, 93, 90, 87, 83, 80, 77, 73, 70, 67, 63, 60, 0] },
+  { id: 'uk', name: 'UK GCSE (9 best … 1, U)', labels: ['9', '8', '7', '6', '5', '4', '3', '2', '1', 'U'], percents: [90, 80, 70, 60, 50, 40, 30, 20, 10, 0] },
+  { id: 'se', name: 'Sweden (A … F)', labels: ['A', 'B', 'C', 'D', 'E', 'F'], percents: [90, 80, 70, 60, 50, 0] },
+  { id: 'no', name: 'Norway (6 best … 1)', labels: ['6', '5', '4', '3', '2', '1'], percents: [90, 75, 60, 45, 30, 0] },
+  { id: 'dk', name: 'Denmark (12-point scale)', labels: ['12', '10', '7', '4', '02', '00', '-3'], percents: [90, 80, 65, 50, 40, 15, 0] },
+  { id: 'nl', name: 'Netherlands (10 best … 1)', labels: ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1'],
+    percents: lin([10, 9, 8, 7, 6, 5, 4, 3, 2, 1], L => L === 1 ? 0 : Math.round((L - 1.5) / 9 * 1000) / 10) },
+];
+const presetOf = id => PRESETS.find(p => p.id === id);
+const isKind = k => !!(KINDS[k] || presetOf(k));
 
 /** Labels best → worst. */
 function labelsFor(kind, highBest) {
+  const p = presetOf(kind); if (p) return p.labels.slice();
   if (kind === 'A-F') return AF.slice();
   const n = KINDS[kind] || 5;
   const asc = Array.from({ length: n }, (_, i) => String(i + 1));
   return highBest ? asc.reverse() : asc;
 }
 
-/** Evenly spread default ranges: grade j (best first) starts at max*(k-1-j)/k points. */
+/** Default ranges: a regional preset's own percentages, otherwise an even spread (grade j starts at max*(k-1-j)/k). */
 function defaultGrades(kind, highBest, max) {
-  const labels = labelsFor(kind, highBest), k = labels.length;
-  return labels.map((label, j) => ({ label, min: Math.round(max * (k - 1 - j) / k * 10) / 10 }));
+  const labels = labelsFor(kind, highBest), k = labels.length, p = presetOf(kind);
+  return labels.map((label, j) => ({
+    label, min: p ? Math.round(max * p.percents[j]) / 100 : Math.round(max * (k - 1 - j) / k * 10) / 10,
+  }));
 }
 
 function defaultGrading() {
@@ -64,7 +86,7 @@ function defaultGrading() {
 }
 
 function sanitizeGrading(g, old) {
-  const kind = KINDS[g && g.kind] ? g.kind : old.kind;
+  const kind = isKind(g && g.kind) ? g.kind : old.kind;
   const highBest = g && 'highBest' in g ? !!g.highBest : old.highBest;
   const max = Math.min(100000, Math.max(1, Number(g && g.max) || old.max));
   const deduction = Math.min(1000, Math.max(0, Number(g && g.deduction) >= 0 ? Number(g.deduction) : old.deduction));
@@ -102,4 +124,4 @@ function leaderboard(entries) {
   return sorted.map((e, i) => { if (e.points !== prev) { rank = i + 1; prev = e.points; } return Object.assign({ rank }, e); });
 }
 
-module.exports = { LANGS, spellCheck, countWords, KINDS, labelsFor, defaultGrades, defaultGrading, sanitizeGrading, gradeFor, autoPoints, leaderboard };
+module.exports = { LANGS, spellCheck, countWords, KINDS, PRESETS, labelsFor, defaultGrades, defaultGrading, sanitizeGrading, gradeFor, autoPoints, leaderboard };

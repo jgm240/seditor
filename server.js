@@ -166,7 +166,7 @@ function notifyAllWatching() { for (const s of session.students.values()) notify
 
 function teacherState() {
   return {
-    t: 'state', grading: session.grading, langs: Object.entries(G.LANGS).map(([id, v]) => ({ id, label: v[0] })), released: session.released, teacher: session.teacherName, questions: session.questions, code: session.code, defaultMin: session.defaultMin, allowOpen: session.allowOpen, watchAll: session.watchAll,
+    t: 'state', grading: session.grading, presets: G.PRESETS.map(p => ({ id: p.id, name: p.name, labels: p.labels, percents: p.percents })), langs: Object.entries(G.LANGS).map(([id, v]) => ({ id, label: v[0] })), released: session.released, teacher: session.teacherName, questions: session.questions, code: session.code, defaultMin: session.defaultMin, allowOpen: session.allowOpen, watchAll: session.watchAll,
     watchId: session.watchId, students: [...session.students.values()].map(publicInfo),
   };
 }

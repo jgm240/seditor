@@ -4,7 +4,7 @@
   const C = window.Convert;
   const key = new URLSearchParams(location.search).get('key') || '';
   const students = new Map();
-  let questions = [], grading = null, langs = [], results = [], resultsMax = 100;
+  let questions = [], grading = null, presets = [], langs = [], results = [], resultsMax = 100;
   let ws, watchId = null, watchAll = false, openId = null, stickBottom = true;
 
   // Student HTML is untrusted: rebuild it from a whitelist, with no attributes at all.
@@ -40,7 +40,7 @@
       case 'state':
         $('code').textContent = m.code; $('defMin').value = m.defaultMin;
         watchAll = m.watchAll; watchId = m.watchId; $('watchAll').checked = watchAll; $('allowOpen').checked = m.allowOpen;
-        grading = m.grading; langs = m.langs || [];
+        grading = m.grading; langs = m.langs || []; presets = m.presets || [];
         questions = m.questions || []; $('qBtn').textContent = `📝 Questions (${questions.length})`;
         if (document.activeElement !== $('tName')) $('tName').value = m.teacher === 'Teacher' ? '' : m.teacher;
         students.clear(); m.students.forEach(s => students.set(s.id, s));
@@ -179,21 +179,31 @@
       tr.querySelector('.up').textContent = '< ' + prevMin;
     });
   }
-  const kindLabels = { '1-5': 5, '1-6': 6, 'A-F': 15 };
+  const GENERIC = { '1-5': 5, '1-6': 6, 'A-F': 15 };
+  const AF = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F+', 'F', 'F-'];
+  const presetOf = id => presets.find(p => p.id === id);
   const evenGrades = (kind, high, max) => {
-    const labels = kind === 'A-F' ? ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F+', 'F', 'F-'] : (() => { const a = Array.from({ length: kindLabels[kind] }, (_, i) => String(i + 1)); return high ? a.reverse() : a; })();
+    const p = presetOf(kind);
+    if (p) return p.labels.map((label, j) => ({ label, min: Math.round(max * p.percents[j]) / 100 }));
+    const labels = kind === 'A-F' ? AF : (() => { const a = Array.from({ length: GENERIC[kind] }, (_, i) => String(i + 1)); return high ? a.reverse() : a; })();
     return labels.map((label, j) => ({ label, min: Math.round(max * (labels.length - 1 - j) / labels.length * 10) / 10 }));
   };
+  function fillKinds() {
+    $('gKind').innerHTML = '<optgroup label="Generic scales"><option value="1-5">1 – 5</option><option value="1-6">1 – 6</option><option value="A-F">A+ to F-</option></optgroup>' +
+      '<optgroup label="By country (default ranges, editable)">' + presets.map(p => `<option value="${p.id}">${C.esc(p.name)}</option>`).join('') + '</optgroup>';
+  }
+  const isGenericNumeric = k => k === '1-5' || k === '1-6';
   function openGrading() {
+    fillKinds();
     $('gKind').value = grading.kind; $('gHigh').checked = grading.highBest; $('gMax').value = grading.max; $('gDed').value = grading.deduction;
     $('gLang').innerHTML = langs.map(l => `<option value="${l.id}">${l.label}</option>`).join(''); $('gLang').value = grading.lang;
-    $('gHighWrap').style.display = grading.kind === 'A-F' ? 'none' : '';
+    $('gHighWrap').style.display = isGenericNumeric(grading.kind) ? '' : 'none';
     fillRanges(grading.grades, grading.max);
     $('gOverlay').classList.remove('hidden');
   }
   function regen() {
     const kind = $('gKind').value, high = $('gHigh').checked, max = Number($('gMax').value) || 100;
-    $('gHighWrap').style.display = kind === 'A-F' ? 'none' : '';
+    $('gHighWrap').style.display = isGenericNumeric(kind) ? '' : 'none';
     const g = evenGrades(kind, high, max);
     grading = Object.assign({}, grading, { kind, highBest: high, max, grades: g }); fillRanges(g, max);
   }

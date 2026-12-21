@@ -20,6 +20,7 @@ struct ResultRow: Identifiable, Equatable {
 }
 struct LBEntry: Identifiable, Equatable { var rank: Int; var name: String; var points: Double; var grade: String; var id: String { "\(rank)-\(name)" } }
 struct QuestionItem: Identifiable, Equatable { var id: String; var text: String }
+struct Preset: Identifiable, Hashable { var id: String; var name: String; var labels: [String]; var percents: [Double] }
 struct Lang: Identifiable, Hashable { var id: String; var label: String }
 
 enum Phase { case start, connecting, running }
@@ -55,6 +56,7 @@ final class TeacherSession: ObservableObject {
     @Published var questions: [QuestionItem] = []
     @Published var grading = Grading()
     @Published var langs: [Lang] = []
+    @Published var presets: [Preset] = []
     @Published var results: [ResultRow] = []
     @Published var resultsMax: Double = 100
     @Published var viewerHTML = ""
@@ -213,6 +215,7 @@ final class TeacherSession: ObservableObject {
             students = (m["students"] as? [[String: Any]] ?? []).map(parseStudent)
             questions = (m["questions"] as? [[String: Any]] ?? []).map { QuestionItem(id: str($0["id"]), text: str($0["text"])) }
             if let g = m["grading"] as? [String: Any] { grading = parseGrading(g) }
+            presets = (m["presets"] as? [[String: Any]] ?? []).map { Preset(id: str($0["id"]), name: str($0["name"]), labels: ($0["labels"] as? [String]) ?? [], percents: ($0["percents"] as? [NSNumber] ?? []).map { $0.doubleValue }) }
             langs = (m["langs"] as? [[String: Any]] ?? []).map { Lang(id: str($0["id"]), label: str($0["label"])) }
             Task { await refreshInfo() }
         case "student":
@@ -270,7 +273,11 @@ final class TeacherSession: ObservableObject {
     }
 
     // MARK: default ranges (same maths as the server)
-    static func evenGrades(kind: String, highBest: Bool, max: Double) -> [GradeRange] {
+    /// A regional preset's own percentages, otherwise an even spread.
+    func defaultGrades(kind: String, highBest: Bool, max: Double) -> [GradeRange] {
+        if let p = presets.first(where: { $0.id == kind }), p.labels.count == p.percents.count {
+            return zip(p.labels, p.percents).map { GradeRange(label: $0, min: (max * $1).rounded() / 100) }
+        }
         let af = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F+", "F", "F-"]
         var labels = af
         if kind != "A-F" { let n = kind == "1-6" ? 6 : 5; labels = (1...n).map(String.init); if highBest { labels.reverse() } }

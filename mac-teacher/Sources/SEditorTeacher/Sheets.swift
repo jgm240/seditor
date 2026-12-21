@@ -63,10 +63,11 @@ struct GradingSheet: View {
                         GridRow {
                             Text("Grade scale")
                             Picker("", selection: Binding(get: { g.kind }, set: { g.kind = $0; spread() })) {
-                                Text("1 – 5").tag("1-5"); Text("1 – 6").tag("1-6"); Text("A+ to F-").tag("A-F")
-                            }.pickerStyle(.segmented).labelsHidden().frame(width: 260)
+                                Section("Generic scales") { Text("1 – 5").tag("1-5"); Text("1 – 6").tag("1-6"); Text("A+ to F-").tag("A-F") }
+                                Section("By country (default ranges, editable)") { ForEach(s.presets) { Text($0.name).tag($0.id) } }
+                            }.labelsHidden().frame(width: 320)
                         }
-                        if g.kind != "A-F" {
+                        if g.kind == "1-5" || g.kind == "1-6" {
                             GridRow { Text(""); Toggle("Higher number = better grade", isOn: Binding(get: { g.highBest }, set: { g.highBest = $0; spread() })) }
                         }
                         GridRow {
@@ -96,13 +97,13 @@ struct GradingSheet: View {
                             }
                         }
                     }
-                    Button("Spread ranges evenly") { spread() }.controlSize(.small)
+                    Button("Reset ranges to defaults") { spread() }.controlSize(.small)
                 }.padding(22)
             }
         }
         .frame(minWidth: 640, minHeight: 560).onAppear { g = s.grading }
     }
-    func spread() { g.grades = TeacherSession.evenGrades(kind: g.kind, highBest: g.highBest, max: g.max) }
+    func spread() { g.grades = s.defaultGrades(kind: g.kind, highBest: g.highBest, max: g.max) }
     func fmt(_ d: Double) -> String { d == d.rounded() ? String(Int(d)) : String(format: "%.1f", d) }
 }
 
